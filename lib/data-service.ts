@@ -3,8 +3,10 @@
 
 export type TimeSlot = {
   time: string;
+  hour?: string; // User-selected hour for the time slot
   item: string;
   opAuto: string;
+  cycle: string; // New field: Cycle count
   counter: string;
   goodQty: string;
   rejectsQty: string;
@@ -16,12 +18,17 @@ export type FormSubmission = {
   id: string;
   date: string;
   machineNumber: string;
+  workItem: string; // New field: Selected work item (e.g., "Klipdrift Premium (WI-03-01-47)")
   startupCleared: string;
   mqrSignOff: string;
+  employeeNumber: string; // New field: Employee number
+  signature: string; // New field: Signature (base64 or URL)
+  pictureUrl?: string; // New field: Uploaded picture URL
   timeSlots: TimeSlot[];
   status: 'Active' | 'Inactive';
   createdAt: string;
   updatedAt: string;
+  hasHighRejects?: boolean; // Flag for rows with >2% rejects
 };
 
 export type CreateFormSubmissionData = Omit<FormSubmission, 'id' | 'createdAt' | 'updatedAt'>;
@@ -361,14 +368,18 @@ export const formSubmissionUtils = {
       const sampleData: CreateFormSubmissionData = {
         date: new Date().toISOString().split('T')[0],
         machineNumber: 'M-001',
+        workItem: 'Klipdrift Premium (WI-03-01-47)',
         startupCleared: 'John Doe',
         mqrSignOff: userName, // Use current user or default
+        employeeNumber: 'EMP-001',
+        signature: 'Sample Signature',
+        pictureUrl: '',
         timeSlots: [
-          { time: '08h00', item: 'Sample Item 1', opAuto: 'OP', counter: '100', goodQty: '95', rejectsQty: '5', comments: 'All good', qcCheck: 'Passed' },
-          { time: '10h00', item: 'Sample Item 2', opAuto: 'AUTO', counter: '200', goodQty: '190', rejectsQty: '10', comments: 'Running smoothly', qcCheck: 'Passed' },
-          { time: '12h00', item: 'Sample Item 3', opAuto: 'OP', counter: '150', goodQty: '145', rejectsQty: '5', comments: 'No issues', qcCheck: 'Passed' },
-          { time: '14h00', item: 'Sample Item 4', opAuto: 'AUTO', counter: '180', goodQty: '175', rejectsQty: '5', comments: 'Good quality', qcCheck: 'Passed' },
-          { time: '16h00', item: 'Sample Item 5', opAuto: 'OP', counter: '120', goodQty: '115', rejectsQty: '5', comments: 'End of shift', qcCheck: 'Passed' },
+          { time: '08h00', hour: '08:00', item: 'Sample Item 1', opAuto: 'OP', cycle: '50', counter: '100', goodQty: '95', rejectsQty: '5', comments: 'All good', qcCheck: 'Passed' },
+          { time: '10h00', hour: '10:00', item: 'Sample Item 2', opAuto: 'AUTO', cycle: '100', counter: '200', goodQty: '190', rejectsQty: '10', comments: 'Running smoothly', qcCheck: 'Passed' },
+          { time: '12h00', hour: '12:00', item: 'Sample Item 3', opAuto: 'OP', cycle: '75', counter: '150', goodQty: '145', rejectsQty: '5', comments: 'No issues', qcCheck: 'Passed' },
+          { time: '14h00', hour: '14:00', item: 'Sample Item 4', opAuto: 'AUTO', cycle: '90', counter: '180', goodQty: '175', rejectsQty: '5', comments: 'Good quality', qcCheck: 'Passed' },
+          { time: '16h00', hour: '16:00', item: 'Sample Item 5', opAuto: 'OP', cycle: '60', counter: '120', goodQty: '115', rejectsQty: '5', comments: 'End of shift', qcCheck: 'Passed' },
         ],
         status: 'Active',
       };

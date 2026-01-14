@@ -3,18 +3,34 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText } from 'lucide-react';
-import { 
-  formSubmissionService, 
+import type { 
   FormSubmission, 
   CreateFormSubmissionData, 
   UpdateFormSubmissionData,
   TimeSlot,
+} from '../../../lib/data-service';
+import { 
+  formSubmissionService, 
   formSubmissionUtils,
   DataError
 } from '../../../lib/data-service';
 import { Input } from '@/components/ui/input';
 
 const TIME_SLOTS = ['08h00', '10h00', '12h00', '14h00', '16h00'];
+
+// Available work items
+const WORK_ITEMS = [
+  'Klipdrift Premium (WI-03-01-47)',
+  'Klipdrift Export (WI-03-01-48)',
+  'Klipdrift Gold (WI-03-01-49)',
+  'Other',
+];
+
+// Hour options for time selection
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => {
+  const hour = i.toString().padStart(2, '0');
+  return `${hour}:00`;
+});
 
 // Utility functions for date/time validation
 const getCurrentDate = () => {
@@ -31,10 +47,22 @@ const getCurrentDateTime = () => {
   return now.toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM format
 };
 
+// Calculate reject percentage
+const calculateRejectPercentage = (goodQty: string, rejectsQty: string): number => {
+  const good = parseFloat(goodQty) || 0;
+  const rejects = parseFloat(rejectsQty) || 0;
+  const total = good + rejects;
+  
+  if (total === 0) return 0;
+  return (rejects / total) * 100;
+};
+
 const EMPTY_TIME_SLOT: TimeSlot = {
   time: '',
+  hour: '',
   item: '',
   opAuto: '',
+  cycle: '',
   counter: '',
   goodQty: '',
   rejectsQty: '',
@@ -45,8 +73,12 @@ const EMPTY_TIME_SLOT: TimeSlot = {
 const EMPTY_FORM: CreateFormSubmissionData = {
   date: '',
   machineNumber: '',
+  workItem: '',
   startupCleared: '',
   mqrSignOff: '',
+  employeeNumber: '',
+  signature: '',
+  pictureUrl: '',
   timeSlots: TIME_SLOTS.map(time => ({ ...EMPTY_TIME_SLOT, time })),
   status: 'Active',
 };
@@ -165,6 +197,9 @@ export default function FormSubmission() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Image upload state (disabled - no functionality)
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   // Data state
   const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
@@ -303,8 +338,11 @@ export default function FormSubmission() {
     }
 
     if (!current.machineNumber.trim()) e.machineNumber = 'Machine number is required.';
+    if (!current.workItem.trim()) e.workItem = 'Work item is required.';
     if (!current.startupCleared.trim()) e.startupCleared = 'Start-up cleared is required.';
     if (!current.mqrSignOff.trim()) e.mqrSignOff = 'MQR sign-off is required.';
+    if (!current.employeeNumber.trim()) e.employeeNumber = 'Employee number is required.';
+    if (!current.signature.trim()) e.signature = 'Signature is required.';
 
     // Validate time slots for future times
     if (current.date === today) {
@@ -409,6 +447,18 @@ export default function FormSubmission() {
     const timeForComparison = timeSlot.replace('h', ':');
     
     return timeForComparison > currentTime;
+  };
+
+  // Handle image upload (disabled - no functionality)
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    // Picture upload functionality disabled
+    console.log('Picture upload is currently disabled');
+  };
+
+  // Handle image removal (disabled - no functionality)
+  const handleImageRemove = async () => {
+    // Picture removal functionality disabled
+    console.log('Picture removal is currently disabled');
   };
 
   function updateTimeSlot(index: number, field: keyof TimeSlot, value: string) {
@@ -691,6 +741,60 @@ export default function FormSubmission() {
               </div>
 
               <div>
+                <FieldLabel>WORK ITEM</FieldLabel>
+                {isReadOnly ? (
+                  <TextInput
+                    value={form.workItem}
+                    onChange={() => {}}
+                    disabled
+                  />
+                ) : (
+                  <select
+                    value={form.workItem}
+                    onChange={(e) => setForm((s) => ({ ...s, workItem: e.target.value }))}
+                    className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      errors.workItem ? 'border-red-300' : 'border-gray-200'
+                    } bg-white`}
+                    required
+                  >
+                    <option value="">Select work item...</option>
+                    {WORK_ITEMS.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {errors.workItem && <p className="text-xs text-red-600 mt-1">{errors.workItem}</p>}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+              <div>
+                <FieldLabel>EMPLOYEE NUMBER</FieldLabel>
+                <TextInput
+                  value={form.employeeNumber}
+                  onChange={(v) => setForm((s) => ({ ...s, employeeNumber: v }))}
+                  placeholder="e.g. EMP-001"
+                  disabled={isReadOnly}
+                  required
+                  error={errors.employeeNumber}
+                />
+              </div>
+
+              <div>
+                <FieldLabel>SIGNATURE</FieldLabel>
+                <TextInput
+                  value={form.signature}
+                  onChange={(v) => setForm((s) => ({ ...s, signature: v }))}
+                  placeholder="Enter signature"
+                  disabled={isReadOnly}
+                  required
+                  error={errors.signature}
+                />
+              </div>
+
+              <div>
                 <FieldLabel>By</FieldLabel>
                 <Input
                   value={session?.user?.name || 'K. Valentyn'}
@@ -699,6 +803,48 @@ export default function FormSubmission() {
                   className="bg-gray-50"
                 />
                 <p className="text-xs text-gray-500 mt-1">Current logged-in user</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Picture Upload Section (UI only - no functionality) */}
+          <div className="rounded-lg border border-gray-200 p-5">
+            <SectionTitle title="PRODUCTION PICTURE" subtitle="Upload a photo of the production (optional)" />
+            
+            <div className="space-y-4">
+              <div className="flex items-center justify-center w-full">
+                <label
+                  htmlFor="picture-upload"
+                  className="flex flex-col items-center justify-center w-full h-64 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 opacity-50 cursor-not-allowed"
+                >
+                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                    <svg
+                      className="w-10 h-10 mb-3 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                      />
+                    </svg>
+                    <p className="mb-2 text-sm text-gray-600">
+                      <span className="font-semibold">Picture upload disabled</span>
+                    </p>
+                    <p className="text-xs text-gray-500">Feature temporarily unavailable</p>
+                  </div>
+                  <input
+                    id="picture-upload"
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={true}
+                  />
+                </label>
               </div>
             </div>
           </div>
@@ -719,11 +865,14 @@ export default function FormSubmission() {
                 <thead>
                   <tr className="bg-gray-50">
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">TIME</th>
+                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">HOUR</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">ITEM</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">OP/AUTO</th>
+                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">CYCLE</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">COUNTER</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">GOOD Qty</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">REJECTS Qty</th>
+                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">REJECT %</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">COMMENTS/MEASUREMENTS</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">QC Check</th>
                   </tr>
@@ -731,8 +880,11 @@ export default function FormSubmission() {
                 <tbody>
                   {form.timeSlots.map((slot, index) => {
                     const isFutureTime = isTimeSlotInFuture(slot.time, form.date);
+                    const rejectPercentage = calculateRejectPercentage(slot.goodQty, slot.rejectsQty);
+                    const hasHighRejects = rejectPercentage > 2;
+                    
                     return (
-                    <tr key={index} className={isFutureTime ? 'bg-red-50' : ''}>
+                    <tr key={index} className={`${isFutureTime ? 'bg-red-50' : ''} ${hasHighRejects ? 'bg-yellow-50 border-2 border-yellow-400' : ''}`}>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.time}
@@ -742,6 +894,29 @@ export default function FormSubmission() {
                         />
                         {isFutureTime && (
                           <p className="text-xs text-red-600 mt-1">⚠️ Future time</p>
+                        )}
+                      </td>
+                      <td className="border border-gray-300 px-3 py-2">
+                        {isReadOnly ? (
+                          <TextInput
+                            value={slot.hour || ''}
+                            onChange={() => {}}
+                            disabled
+                            className="border-0 bg-transparent"
+                          />
+                        ) : (
+                          <select
+                            value={slot.hour || ''}
+                            onChange={(e) => updateTimeSlot(index, 'hour', e.target.value)}
+                            className="w-full px-2 py-1 border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
+                          >
+                            <option value="">Select hour...</option>
+                            {HOUR_OPTIONS.map((hour) => (
+                              <option key={hour} value={hour}>
+                                {hour}
+                              </option>
+                            ))}
+                          </select>
                         )}
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
@@ -758,6 +933,15 @@ export default function FormSubmission() {
                           onChange={(v) => updateTimeSlot(index, 'opAuto', v)}
                           disabled={isReadOnly}
                           className="border-0"
+                        />
+                      </td>
+                      <td className="border border-gray-300 px-3 py-2">
+                        <TextInput
+                          value={slot.cycle}
+                          onChange={(v) => updateTimeSlot(index, 'cycle', v)}
+                          disabled={isReadOnly}
+                          className="border-0"
+                          placeholder="0"
                         />
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
@@ -783,6 +967,16 @@ export default function FormSubmission() {
                           disabled={isReadOnly}
                           className="border-0"
                         />
+                      </td>
+                      <td className={`border border-gray-300 px-3 py-2 text-center font-medium ${hasHighRejects ? 'text-red-600' : 'text-gray-700'}`}>
+                        {rejectPercentage > 0 ? (
+                          <>
+                            {rejectPercentage.toFixed(2)}%
+                            {hasHighRejects && <span className="ml-1">⚠️</span>}
+                          </>
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
@@ -839,7 +1033,7 @@ export default function FormSubmission() {
 
               <div>
                 <FieldLabel>MQR Sign-off</FieldLabel>
-                <Input
+                <TextInput
                   value={form.mqrSignOff}
                   onChange={(v) => setForm((s) => ({ ...s, mqrSignOff: v }))}
                   placeholder={session?.user?.name || "Enter name"}

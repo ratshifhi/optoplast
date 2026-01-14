@@ -17,12 +17,12 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0
 // Initialize Firestore
 export const db = getFirestore(app);
 
-// Connect to Firestore emulator in development
+// Connect to emulators in development
 if (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true') {
   try {
     connectFirestoreEmulator(db, 'localhost', 8080);
   } catch (error) {
-    console.log('Firestore emulator already connected');
+    console.log('Firebase emulators already connected');
   }
 }
 
