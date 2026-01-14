@@ -24,7 +24,7 @@ const navigation = [
   // { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   // { name: 'Appointments', href: '/dashboard/appointments', icon: Calendar },
   // { name: 'Patients', href: '/dashboard/patients', icon: Users },
-  // { name: 'User Management', href: '/dashboard/user-management', icon: UserCog },
+  { name: 'User Management', href: '/dashboard/user-management', icon: UserCog },
   // { name: 'Consultation', href: '/dashboard/consultation', icon: Stethoscope },
   { name: 'Form submission', href: '/dashboard/form-submission', icon: FileText },
   { name: 'Reports', href: '/dashboard/reports', icon: LayoutDashboard },

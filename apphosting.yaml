@@ -35,6 +35,37 @@ env:
       - BUILD
       - RUNTIME
   
+  # SMTP Email Configuration (MailerSend)
+  - variable: SMTP_HOST
+    secret: SMTP_HOST
+    availability:
+      - RUNTIME
+  
+  - variable: SMTP_PORT
+    secret: SMTP_PORT
+    availability:
+      - RUNTIME
+  
+  - variable: SMTP_SECURE
+    secret: SMTP_SECURE
+    availability:
+      - RUNTIME
+  
+  - variable: SMTP_USER
+    secret: SMTP_USER
+    availability:
+      - RUNTIME
+  
+  - variable: SMTP_PASSWORD
+    secret: SMTP_PASSWORD
+    availability:
+      - RUNTIME
+  
+  - variable: SMTP_FROM
+    secret: SMTP_FROM
+    availability:
+      - RUNTIME
+  
   # Firebase Configuration (these are public, so can be set as regular env vars)
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     value: AIzaSyB9eI9__rEPFvzdYRs1i9_g8bzUxuGGz-k
