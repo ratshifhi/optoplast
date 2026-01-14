@@ -27,6 +27,7 @@ const navigation = [
   // { name: 'User Management', href: '/dashboard/user-management', icon: UserCog },
   // { name: 'Consultation', href: '/dashboard/consultation', icon: Stethoscope },
   { name: 'Form submission', href: '/dashboard/form-submission', icon: FileText },
+  { name: 'Reports', href: '/dashboard/reports', icon: LayoutDashboard },
 ];
 
 export default function DashboardLayout({
