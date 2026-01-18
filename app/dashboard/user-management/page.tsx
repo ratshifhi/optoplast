@@ -88,6 +88,62 @@ export default function UserManagementPage() {
     }
   };
 
+  const handleActivateUser = async (userId: string) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/users/${userId}/activate`, {
+        method: 'POST',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to activate user');
+      }
+
+      // Show temporary password in a copyable format
+      if (data.tempPassword) {
+        const copyPassword = () => {
+          navigator.clipboard.writeText(data.tempPassword);
+          alert('Password copied to clipboard!');
+        };
+
+        const message = `User activated successfully!\n\nTemporary Password: ${data.tempPassword}\n\nClick OK to copy password to clipboard.`;
+        if (confirm(message)) {
+          copyPassword();
+        }
+      }
+
+      await loadUsers();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSuspendUser = async (userId: string) => {
+    if (!confirm('Are you sure you want to suspend this user?')) return;
+
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/users/${userId}/suspend`, {
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to suspend user');
+      }
+
+      await loadUsers();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleDeleteUser = async (userId: string) => {
     if (!confirm('Are you sure you want to delete this user?')) return;
 
@@ -168,12 +224,39 @@ export default function UserManagementPage() {
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
                       {user.status === 'pending' && (
+                        <>
+                          <button
+                            onClick={() => handleResendInvite(user.id)}
+                            className="text-blue-600 hover:text-blue-700"
+                            title="Resend invite"
+                          >
+                            <RefreshCw className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleActivateUser(user.id)}
+                            className="text-green-600 hover:text-green-700"
+                            title="Activate with temp password"
+                          >
+                            <Mail className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                      {user.status === 'active' && (
                         <button
-                          onClick={() => handleResendInvite(user.id)}
-                          className="text-blue-600 hover:text-blue-700"
-                          title="Resend invite"
+                          onClick={() => handleSuspendUser(user.id)}
+                          className="text-orange-600 hover:text-orange-700"
+                          title="Suspend user"
                         >
-                          <RefreshCw className="w-4 h-4" />
+                          <Edit className="w-4 h-4" />
+                        </button>
+                      )}
+                      {user.status === 'suspended' && (
+                        <button
+                          onClick={() => handleActivateUser(user.id)}
+                          className="text-green-600 hover:text-green-700"
+                          title="Reactivate user"
+                        >
+                          <Mail className="w-4 h-4" />
                         </button>
                       )}
                       <button

@@ -160,6 +160,15 @@ export default function SignIn() {
                 'Sign in'
               )}
             </button>
+
+            <div className="text-center">
+              <a
+                href="/auth/forgot-password"
+                className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+              >
+                Forgot your password?
+              </a>
+            </div>
           </form>
 
           {/* Divider */}

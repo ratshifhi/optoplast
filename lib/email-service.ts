@@ -26,6 +26,10 @@ export class EmailService {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASSWORD,
       },
+      // Handle certificate issues with shared hosting
+      tls: {
+        rejectUnauthorized: false, // Allow self-signed certificates
+      },
     };
 
     this.transporter = nodemailer.createTransport(emailConfig);
@@ -177,6 +181,104 @@ If you didn't expect this invitation, you can safely ignore this email.
     } catch (error) {
       console.error('Error sending password reset email:', error);
       throw new Error('Failed to send password reset email');
+    }
+  }
+
+  // Send temporary password email (for admin activation)
+  static async sendTemporaryPasswordEmail(to: string, name: string, tempPassword: string): Promise<void> {
+    try {
+      console.log('Attempting to send temporary password email to:', to);
+      console.log('SMTP Config:', {
+        host: process.env.SMTP_HOST,
+        port: process.env.SMTP_PORT,
+        secure: process.env.SMTP_SECURE,
+        user: process.env.SMTP_USER ? '***' : 'NOT_SET',
+        password: process.env.SMTP_PASSWORD ? '***' : 'NOT_SET',
+      });
+
+      const appUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+      const signInUrl = `${appUrl}/auth/signin`;
+
+      const mailOptions = {
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to,
+        subject: 'Your Account Has Been Activated - OPTOPLAST CC',
+        html: `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+                .content { background-color: #f9fafb; padding: 30px; border-radius: 0 0 8px 8px; }
+                .button { display: inline-block; background-color: #2563eb; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+                .password-box { background-color: #e5e7eb; padding: 15px; border-radius: 4px; font-family: monospace; font-size: 18px; font-weight: bold; text-align: center; margin: 20px 0; }
+                .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1>OPTOPLAST CC</h1>
+                </div>
+                <div class="content">
+                  <h2>Account Activated</h2>
+                  <p>Hi ${name},</p>
+                  <p>Your account has been activated by an administrator. You can now sign in using your email and the temporary password below:</p>
+                  
+                  <div class="password-box">
+                    ${tempPassword}
+                  </div>
+                  
+                  <p><strong>Important:</strong> Please change this password after your first login for security.</p>
+                  
+                  <div style="text-align: center;">
+                    <a href="${signInUrl}" class="button">Sign In Now</a>
+                  </div>
+                  
+                  <p>Sign in URL: <a href="${signInUrl}">${signInUrl}</a></p>
+                  
+                  <p>If you have any questions, please contact your administrator.</p>
+                </div>
+                <div class="footer">
+                  <p>&copy; ${new Date().getFullYear()} OPTOPLAST CC. All rights reserved.</p>
+                </div>
+              </div>
+            </body>
+          </html>
+        `,
+        text: `
+Hi ${name},
+
+Your account has been activated by an administrator. You can now sign in using your email and the temporary password below:
+
+Temporary Password: ${tempPassword}
+
+Important: Please change this password after your first login for security.
+
+Sign in at: ${signInUrl}
+
+If you have any questions, please contact your administrator.
+
+© ${new Date().getFullYear()} OPTOPLAST CC. All rights reserved.
+        `,
+      };
+
+      const transporter = this.getTransporter();
+      
+      // Test the connection first
+      console.log('Testing SMTP connection...');
+      await transporter.verify();
+      console.log('SMTP connection verified successfully');
+      
+      await transporter.sendMail(mailOptions);
+      
+      console.log('Temporary password email sent successfully to:', to);
+    } catch (error) {
+      console.error('Error sending temporary password email:', error);
+      // Don't throw error - just log it so the activation can still succeed
+      console.log('Email sending failed, but user activation will continue');
     }
   }
 }
