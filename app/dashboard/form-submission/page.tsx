@@ -15,6 +15,7 @@ import {
   DataError
 } from '../../../lib/data-service';
 import { Input } from '@/components/ui/input';
+import { getUserRole, canManageUsers } from '@/lib/auth-utils';
 
 const TIME_SLOTS = Array.from({ length: 24 }, (_, i) => {
   const hour = i.toString().padStart(2, '0');
@@ -202,6 +203,10 @@ export default function FormSubmission() {
 
   // Get session for current user
   const { data: session } = useSession();
+
+  // Get current user role for permission checks
+  const currentUserRole = getUserRole(session);
+  const canDelete = canManageUsers(currentUserRole); // Only admin and manager can delete
 
   const selectedSubmission = useMemo(
     () => submissions.find((s) => s.id === selectedId) ?? null,
@@ -603,6 +608,8 @@ export default function FormSubmission() {
                 <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Start-up Cleared</th>
                 <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">MQR Sign-off</th>
                 <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Status</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Created</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Updated</th>
                 <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Actions</th>
               </tr>
             </thead>
@@ -624,6 +631,24 @@ export default function FormSubmission() {
                       {s.status}
                     </span>
                   </td>
+                  <td className="py-4 px-4 text-sm text-gray-900">
+                    <div className="text-xs">
+                      <div>{new Date(s.createdAt).toLocaleDateString()}</div>
+                      <div className="text-gray-500">{new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                    </div>
+                  </td>
+                  <td className="py-4 px-4 text-sm text-gray-900">
+                    <div className="text-xs">
+                      <div className="flex items-center gap-1">
+                        {new Date(s.updatedAt).toLocaleDateString()}
+                        {/* Show indicator if updated recently (within last hour) */}
+                        {new Date().getTime() - new Date(s.updatedAt).getTime() < 3600000 && (
+                          <span className="w-2 h-2 bg-green-500 rounded-full" title="Recently updated"></span>
+                        )}
+                      </div>
+                      <div className="text-gray-500">{new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                    </div>
+                  </td>
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-2">
                       <button
@@ -638,12 +663,14 @@ export default function FormSubmission() {
                       >
                         Edit
                       </button>
-                      <button
-                        onClick={() => onDelete(s.id)}
-                        className="text-red-600 hover:text-red-700 text-sm font-medium"
-                      >
-                        Delete
-                      </button>
+                      {canDelete && (
+                        <button
+                          onClick={() => onDelete(s.id)}
+                          className="text-red-600 hover:text-red-700 text-sm font-medium"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -651,7 +678,7 @@ export default function FormSubmission() {
 
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-12 text-gray-500">
+                  <td colSpan={8} className="text-center py-12 text-gray-500">
                     {query || statusFilter !== 'all' ? 'No submissions found. Try changing your search or filters.' : 'No submissions yet. Create your first submission!'}
                   </td>
                 </tr>
