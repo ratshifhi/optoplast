@@ -678,12 +678,16 @@ export default function FormSubmission() {
           <div className="flex items-center justify-between gap-3">
             <div className="text-xs text-gray-500">
               {modalMode !== 'create' && selectedSubmission ? (
-                <>
-                  Created: {new Date(selectedSubmission.createdAt).toLocaleString()} • Updated:{' '}
-                  {new Date(selectedSubmission.updatedAt).toLocaleString()}
-                </>
+                <div className="space-y-1">
+                  <div>
+                    <span className="font-medium">Created:</span> {new Date(selectedSubmission.createdAt).toLocaleDateString()} at {new Date(selectedSubmission.createdAt).toLocaleTimeString()}
+                  </div>
+                  <div>
+                    <span className="font-medium">Updated:</span> {new Date(selectedSubmission.updatedAt).toLocaleDateString()} at {new Date(selectedSubmission.updatedAt).toLocaleTimeString()}
+                  </div>
+                </div>
               ) : (
-                'Tip: You can add server saving later via API routes.'
+                'Fill in the machine production sheet details above.'
               )}
             </div>
 
@@ -740,6 +744,35 @@ export default function FormSubmission() {
             <div className="text-center mb-6">
               <h2 className="text-xl font-bold text-gray-900">OPTOPLAST CC.</h2>
               <p className="text-sm text-gray-600">F-03-01-01 • REV. 08</p>
+              
+              {/* Show timestamps for existing submissions */}
+              {modalMode !== 'create' && selectedSubmission && (
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-gray-600">
+                    <div className="text-center">
+                      <div className="font-medium text-gray-700">Created</div>
+                      <div>{new Date(selectedSubmission.createdAt).toLocaleDateString()}</div>
+                      <div>{new Date(selectedSubmission.createdAt).toLocaleTimeString()}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="font-medium text-gray-700 flex items-center justify-center gap-1">
+                        Last Updated
+                        {/* Show indicator if updated recently (within last hour) */}
+                        {new Date().getTime() - new Date(selectedSubmission.updatedAt).getTime() < 3600000 && (
+                          <span className="w-2 h-2 bg-green-500 rounded-full" title="Recently updated"></span>
+                        )}
+                      </div>
+                      <div>{new Date(selectedSubmission.updatedAt).toLocaleDateString()}</div>
+                      <div>{new Date(selectedSubmission.updatedAt).toLocaleTimeString()}</div>
+                    </div>
+                  </div>
+                  
+                  {/* Show submission ID for reference */}
+                  <div className="mt-2 text-center">
+                    <span className="text-xs text-gray-400">ID: {selectedSubmission.id}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
