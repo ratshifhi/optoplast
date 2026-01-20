@@ -474,10 +474,9 @@ export default function FormSubmission() {
 
   const isReadOnly = modalMode === 'view';
 
-  // Helper function to check if a time slot has any data
+  // Helper function to check if a time slot has any data (based on Item field)
   const hasTimeSlotData = (slot: TimeSlot): boolean => {
-    return !!(slot.item || slot.opAuto || slot.cycle || slot.counter || 
-              slot.goodQty || slot.rejectsQty || slot.comments || slot.qcCheck);
+    return !!(slot.item && slot.item.trim());
   };
 
   // Helper function to check if a time slot is in the future
@@ -1018,7 +1017,7 @@ export default function FormSubmission() {
                   {modalMode === 'view' && form.timeSlots.filter(hasTimeSlotData).length === 0 && (
                     <tr>
                       <td colSpan={10} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
-                        No production data recorded for this submission
+                        No items recorded for this submission
                       </td>
                     </tr>
                   )}
