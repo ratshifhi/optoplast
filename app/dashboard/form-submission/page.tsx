@@ -474,6 +474,12 @@ export default function FormSubmission() {
 
   const isReadOnly = modalMode === 'view';
 
+  // Helper function to check if a time slot has any data
+  const hasTimeSlotData = (slot: TimeSlot): boolean => {
+    return !!(slot.item || slot.opAuto || slot.cycle || slot.counter || 
+              slot.goodQty || slot.rejectsQty || slot.comments || slot.qcCheck);
+  };
+
   // Helper function to check if a time slot is in the future
   const isTimeSlotInFuture = (timeSlot: string, date: string): boolean => {
     // Only check for future time if:
@@ -898,7 +904,16 @@ export default function FormSubmission() {
                   </tr>
                 </thead>
                 <tbody>
-                  {form.timeSlots.map((slot, index) => {
+                  {form.timeSlots
+                    .filter((slot) => {
+                      // In view mode, only show rows with data
+                      if (modalMode === 'view') {
+                        return hasTimeSlotData(slot);
+                      }
+                      // In create/edit mode, show all rows
+                      return true;
+                    })
+                    .map((slot, index) => {
                     const isFutureTime = isTimeSlotInFuture(slot.time, form.date);
                     
                     // Calculate reject percentage for this specific slot only
@@ -998,6 +1013,15 @@ export default function FormSubmission() {
                     </tr>
                     );
                   })}
+                  
+                  {/* Show message when no data rows in view mode */}
+                  {modalMode === 'view' && form.timeSlots.filter(hasTimeSlotData).length === 0 && (
+                    <tr>
+                      <td colSpan={10} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
+                        No production data recorded for this submission
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
