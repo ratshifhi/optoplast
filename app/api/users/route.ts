@@ -2,15 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { userService } from '@/lib/user-service';
 import { emailService } from '@/lib/email-service';
+import { requireRole, getUserRole, canCreateRole } from '@/lib/auth-utils';
 
 // GET /api/users - Get all users
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Require manager role or higher
+    const { session } = await requireRole('manager');
 
     const users = await userService.getAll();
     
@@ -28,8 +26,11 @@ export async function GET(request: NextRequest) {
     }));
 
     return NextResponse.json(sanitizedUsers);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching users:', error);
+    if (error.message === 'Unauthorized' || error.message === 'Insufficient permissions') {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     return NextResponse.json(
       { error: 'Failed to fetch users' },
       { status: 500 }
@@ -40,11 +41,8 @@ export async function GET(request: NextRequest) {
 // POST /api/users - Create new user
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Require manager role or higher
+    const { session, userRole } = await requireRole('manager');
 
     const body = await request.json();
     const { email, name, role, password, sendInvite } = body;
@@ -53,6 +51,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Email, name, and role are required' },
         { status: 400 }
+      );
+    }
+
+    // Check if user can create this role
+    if (!canCreateRole(userRole, role)) {
+      return NextResponse.json(
+        { error: 'You do not have permission to create users with this role' },
+        { status: 403 }
       );
     }
 
@@ -97,6 +103,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(sanitizedUser, { status: 201 });
   } catch (error: any) {
     console.error('Error creating user:', error);
+    if (error.message === 'Unauthorized' || error.message === 'Insufficient permissions') {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     return NextResponse.json(
       { error: error.message || 'Failed to create user' },
       { status: 500 }

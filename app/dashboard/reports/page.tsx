@@ -12,11 +12,28 @@ import {
   type ReportFormat,
 } from '@/lib/report-service';
 import { Input } from '@/components/ui/input';
+import { useSession } from 'next-auth/react';
+import { getUserRole, canAccessReports } from '@/lib/auth-utils';
 
 export default function ReportsPage() {
+  const { data: session } = useSession();
   const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Get current user role
+  const currentUserRole = getUserRole(session);
+
+  // Check permissions
+  const canAccess = canAccessReports(currentUserRole);
+
+  // Redirect if user doesn't have permission
+  useEffect(() => {
+    if (session && !canAccess) {
+      window.location.href = '/dashboard/form-submission';
+      return;
+    }
+  }, [session, canAccess]);
 
   // Report filters
   const [period, setPeriod] = useState<ReportPeriod>('daily');

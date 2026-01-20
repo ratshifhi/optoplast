@@ -24,10 +24,10 @@ const navigation = [
   // { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   // { name: 'Appointments', href: '/dashboard/appointments', icon: Calendar },
   // { name: 'Patients', href: '/dashboard/patients', icon: Users },
-  { name: 'User Management', href: '/dashboard/user-management', icon: UserCog },
+  { name: 'User Management', href: '/dashboard/user-management', icon: UserCog, roles: ['admin', 'manager'] },
   // { name: 'Consultation', href: '/dashboard/consultation', icon: Stethoscope },
-  { name: 'Form submission', href: '/dashboard/form-submission', icon: FileText },
-  { name: 'Reports', href: '/dashboard/reports', icon: LayoutDashboard },
+  { name: 'Form submission', href: '/dashboard/form-submission', icon: FileText, roles: ['admin', 'manager', 'user'] },
+  { name: 'Reports', href: '/dashboard/reports', icon: LayoutDashboard, roles: ['admin', 'manager'] },
 ];
 
 export default function DashboardLayout({
@@ -88,7 +88,13 @@ export default function DashboardLayout({
           <div className="text-xs font-semibold text-gray-400 uppercase mb-3 px-3">
             Menu
           </div>
-          {navigation.map((item) => {
+          {navigation
+            .filter((item) => {
+              // Filter navigation items based on user role
+              const userRole = (session?.user as any)?.role || 'user';
+              return !item.roles || item.roles.includes(userRole);
+            })
+            .map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
@@ -166,6 +172,9 @@ export default function DashboardLayout({
                     </div>
                     <div className="text-gray-500 text-xs">
                       {session?.user?.email}
+                    </div>
+                    <div className="text-blue-600 text-xs font-medium capitalize">
+                      {(session?.user as any)?.role || 'user'}
                     </div>
                   </div>
                   <ChevronDown className="w-4 h-4 text-gray-600" />

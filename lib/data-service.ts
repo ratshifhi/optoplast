@@ -374,13 +374,38 @@ export const formSubmissionUtils = {
         employeeNumber: 'EMP-001',
         signature: 'Sample Signature',
         pictureUrl: '',
-        timeSlots: [
-          { time: '08h00', hour: '08:00', item: 'Sample Item 1', opAuto: 'OP', cycle: '50', counter: '100', goodQty: '95', rejectsQty: '5', comments: 'All good', qcCheck: 'Passed' },
-          { time: '10h00', hour: '10:00', item: 'Sample Item 2', opAuto: 'AUTO', cycle: '100', counter: '200', goodQty: '190', rejectsQty: '10', comments: 'Running smoothly', qcCheck: 'Passed' },
-          { time: '12h00', hour: '12:00', item: 'Sample Item 3', opAuto: 'OP', cycle: '75', counter: '150', goodQty: '145', rejectsQty: '5', comments: 'No issues', qcCheck: 'Passed' },
-          { time: '14h00', hour: '14:00', item: 'Sample Item 4', opAuto: 'AUTO', cycle: '90', counter: '180', goodQty: '175', rejectsQty: '5', comments: 'Good quality', qcCheck: 'Passed' },
-          { time: '16h00', hour: '16:00', item: 'Sample Item 5', opAuto: 'OP', cycle: '60', counter: '120', goodQty: '115', rejectsQty: '5', comments: 'End of shift', qcCheck: 'Passed' },
-        ],
+        timeSlots: Array.from({ length: 24 }, (_, i) => {
+          const hour = i.toString().padStart(2, '0');
+          const time = `${hour}:00`;
+          
+          // Add sample data for a few hours, leave others empty
+          if (i >= 8 && i <= 16 && i % 2 === 0) {
+            return {
+              time,
+              item: `Sample Item ${Math.floor(i/2)}`,
+              opAuto: i % 4 === 0 ? 'AUTO' : 'OP',
+              cycle: (50 + i * 5).toString(),
+              counter: (100 + i * 10).toString(),
+              goodQty: (95 + i * 5).toString(),
+              rejectsQty: Math.floor(Math.random() * 5).toString(),
+              comments: i === 16 ? 'End of shift' : 'Running smoothly',
+              qcCheck: 'Passed'
+            };
+          }
+          
+          // Return empty slot for other hours
+          return {
+            time,
+            item: '',
+            opAuto: '',
+            cycle: '',
+            counter: '',
+            goodQty: '',
+            rejectsQty: '',
+            comments: '',
+            qcCheck: ''
+          };
+        }),
         status: 'Active',
       };
 

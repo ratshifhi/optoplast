@@ -16,7 +16,10 @@ import {
 } from '../../../lib/data-service';
 import { Input } from '@/components/ui/input';
 
-const TIME_SLOTS = ['08h00', '10h00', '12h00', '14h00', '16h00'];
+const TIME_SLOTS = Array.from({ length: 24 }, (_, i) => {
+  const hour = i.toString().padStart(2, '0');
+  return `${hour}:00`;
+});
 
 // Available work items
 const WORK_ITEMS = [
@@ -25,12 +28,6 @@ const WORK_ITEMS = [
   'Klipdrift Gold (WI-03-01-49)',
   'Other',
 ];
-
-// Hour options for time selection
-const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => {
-  const hour = i.toString().padStart(2, '0');
-  return `${hour}:00`;
-});
 
 // Utility functions for date/time validation
 const getCurrentDate = () => {
@@ -49,8 +46,8 @@ const getCurrentDateTime = () => {
 
 // Calculate reject percentage
 const calculateRejectPercentage = (goodQty: string, rejectsQty: string): number => {
-  const good = parseFloat(goodQty) || 0;
-  const rejects = parseFloat(rejectsQty) || 0;
+  const good = parseFloat(goodQty?.trim() || '0') || 0;
+  const rejects = parseFloat(rejectsQty?.trim() || '0') || 0;
   const total = good + rejects;
   
   if (total === 0) return 0;
@@ -59,7 +56,6 @@ const calculateRejectPercentage = (goodQty: string, rejectsQty: string): number 
 
 const EMPTY_TIME_SLOT: TimeSlot = {
   time: '',
-  hour: '',
   item: '',
   opAuto: '',
   cycle: '',
@@ -233,14 +229,25 @@ export default function FormSubmission() {
       setLoading(true);
       setError(null);
       const data = await formSubmissionService.getAll();
-      setSubmissions(data);
+      
+      // Migrate existing submissions to ensure they have 24 time slots
+      const migratedData = data.map(submission => ({
+        ...submission,
+        timeSlots: migrateTimeSlots(submission.timeSlots || [])
+      }));
+      
+      setSubmissions(migratedData);
       
       // Initialize sample data if empty
       if (data.length === 0) {
         console.log('No data found, initializing sample data...');
         await formSubmissionUtils.initializeSampleData(session?.user?.name || undefined);
         const newData = await formSubmissionService.getAll();
-        setSubmissions(newData);
+        const migratedNewData = newData.map(submission => ({
+          ...submission,
+          timeSlots: migrateTimeSlots(submission.timeSlots || [])
+        }));
+        setSubmissions(migratedNewData);
       }
     } catch (err: any) {
       console.error('Error loading data:', err);
@@ -303,12 +310,56 @@ export default function FormSubmission() {
     setModalOpen(true);
   }
 
+  // Helper function to migrate old time slot format to new 24-hour format
+  const migrateTimeSlots = (timeSlots: any[]): TimeSlot[] => {
+    // Create all 24 time slots
+    const allTimeSlots = TIME_SLOTS.map(time => {
+      // Try to find existing slot with matching time
+      let existingSlot = timeSlots.find((slot: any) => {
+        // Handle both old format (08h00) and new format (08:00)
+        const normalizedSlotTime = slot.time?.replace('h', ':');
+        return normalizedSlotTime === time;
+      });
+
+      if (existingSlot) {
+        // Remove the old 'hour' field and ensure all required fields exist
+        const { hour, ...cleanSlot } = existingSlot;
+        return {
+          time,
+          item: cleanSlot.item || '',
+          opAuto: cleanSlot.opAuto || '',
+          cycle: cleanSlot.cycle || '',
+          counter: cleanSlot.counter || '',
+          goodQty: cleanSlot.goodQty || '',
+          rejectsQty: cleanSlot.rejectsQty || '',
+          comments: cleanSlot.comments || '',
+          qcCheck: cleanSlot.qcCheck || '',
+        };
+      }
+
+      // Return empty slot for missing hours
+      return { ...EMPTY_TIME_SLOT, time };
+    });
+
+    return allTimeSlots;
+  };
+
+  // Helper function to ensure form has all 24 time slots
+  const ensureAllTimeSlots = (formData: any) => {
+    const migratedTimeSlots = migrateTimeSlots(formData.timeSlots || []);
+    
+    return {
+      ...formData,
+      timeSlots: migratedTimeSlots
+    };
+  };
+
   function openView(id: string) {
     const s = submissions.find((x) => x.id === id);
     if (!s) return;
     setModalMode('view');
     setSelectedId(id);
-    setForm({ ...s });
+    setForm(ensureAllTimeSlots({ ...s }));
     setErrors({});
     setModalOpen(true);
   }
@@ -318,7 +369,7 @@ export default function FormSubmission() {
     if (!s) return;
     setModalMode('edit');
     setSelectedId(id);
-    setForm({ ...s });
+    setForm(ensureAllTimeSlots({ ...s }));
     setErrors({});
     setModalOpen(true);
   }
@@ -344,22 +395,7 @@ export default function FormSubmission() {
     if (!current.employeeNumber.trim()) e.employeeNumber = 'Employee number is required.';
     if (!current.signature.trim()) e.signature = 'Signature is required.';
 
-    // Validate time slots for future times
-    if (current.date === today) {
-      const currentTime = getCurrentTime();
-      
-      current.timeSlots.forEach((slot, index) => {
-        if (slot.time) {
-          // Convert time slot format (e.g., "08h00") to "08:00" for comparison
-          const timeForComparison = slot.time.replace('h', ':');
-          
-          if (timeForComparison > currentTime) {
-            // Add error to general errors object for display
-            e.futureTime = `Time slots cannot be in the future for today's date. Please check: ${slot.time}`;
-          }
-        }
-      });
-    }
+    // Note: Future time validation removed since inputs are disabled for future times
 
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -440,13 +476,16 @@ export default function FormSubmission() {
 
   // Helper function to check if a time slot is in the future
   const isTimeSlotInFuture = (timeSlot: string, date: string): boolean => {
+    // Only check for future time if:
+    // 1. We're in create or edit mode (not view mode)
+    // 2. The date is today
+    if (modalMode === 'view') return false;
     if (date !== getCurrentDate()) return false;
     if (!timeSlot) return false;
     
     const currentTime = getCurrentTime();
-    const timeForComparison = timeSlot.replace('h', ':');
     
-    return timeForComparison > currentTime;
+    return timeSlot > currentTime;
   };
 
   // Handle image upload (disabled - no functionality)
@@ -464,17 +503,6 @@ export default function FormSubmission() {
   function updateTimeSlot(index: number, field: keyof TimeSlot, value: string) {
     const updatedTimeSlots = [...form.timeSlots];
     updatedTimeSlots[index] = { ...updatedTimeSlots[index], [field]: value };
-    
-    // Real-time validation for time fields
-    if (field === 'time' && form.date === getCurrentDate()) {
-      const currentTime = getCurrentTime();
-      const timeForComparison = value.replace('h', ':');
-      
-      if (timeForComparison > currentTime) {
-        // Show warning but still allow the update
-        console.warn(`Time ${value} is in the future for today's date`);
-      }
-    }
     
     setForm((prev) => ({ ...prev, timeSlots: updatedTimeSlots }));
   }
@@ -853,19 +881,11 @@ export default function FormSubmission() {
           <div className="rounded-lg border border-gray-200 p-5">
             <SectionTitle title="MACHINE PRODUCTION SHEET" />
 
-            {/* Time validation error */}
-            {errors.futureTime && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-sm text-red-700">⚠️ {errors.futureTime}</p>
-              </div>
-            )}
-
             <div className="overflow-x-auto">
               <table className="w-full border border-gray-300">
                 <thead>
                   <tr className="bg-gray-50">
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">TIME</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">HOUR</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">ITEM</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">OP/AUTO</th>
                     <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">CYCLE</th>
@@ -880,11 +900,15 @@ export default function FormSubmission() {
                 <tbody>
                   {form.timeSlots.map((slot, index) => {
                     const isFutureTime = isTimeSlotInFuture(slot.time, form.date);
-                    const rejectPercentage = calculateRejectPercentage(slot.goodQty, slot.rejectsQty);
+                    
+                    // Calculate reject percentage for this specific slot only
+                    const currentSlotGoodQty = slot.goodQty || '';
+                    const currentSlotRejectsQty = slot.rejectsQty || '';
+                    const rejectPercentage = calculateRejectPercentage(currentSlotGoodQty, currentSlotRejectsQty);
                     const hasHighRejects = rejectPercentage > 2;
                     
                     return (
-                    <tr key={index} className={`${isFutureTime ? 'bg-red-50' : ''} ${hasHighRejects ? 'bg-yellow-50 border-2 border-yellow-400' : ''}`}>
+                    <tr key={`${index}-${slot.time}`} className={`${isFutureTime ? 'bg-red-50' : ''} ${hasHighRejects ? 'bg-yellow-50 border-2 border-yellow-400' : ''}`}>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.time}
@@ -897,50 +921,27 @@ export default function FormSubmission() {
                         )}
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
-                        {isReadOnly ? (
-                          <TextInput
-                            value={slot.hour || ''}
-                            onChange={() => {}}
-                            disabled
-                            className="border-0 bg-transparent"
-                          />
-                        ) : (
-                          <select
-                            value={slot.hour || ''}
-                            onChange={(e) => updateTimeSlot(index, 'hour', e.target.value)}
-                            className="w-full px-2 py-1 border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
-                          >
-                            <option value="">Select hour...</option>
-                            {HOUR_OPTIONS.map((hour) => (
-                              <option key={hour} value={hour}>
-                                {hour}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </td>
-                      <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.item}
                           onChange={(v) => updateTimeSlot(index, 'item', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.opAuto}
                           onChange={(v) => updateTimeSlot(index, 'opAuto', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.cycle}
                           onChange={(v) => updateTimeSlot(index, 'cycle', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                           placeholder="0"
                         />
                       </td>
@@ -948,28 +949,28 @@ export default function FormSubmission() {
                         <TextInput
                           value={slot.counter}
                           onChange={(v) => updateTimeSlot(index, 'counter', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.goodQty}
                           onChange={(v) => updateTimeSlot(index, 'goodQty', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.rejectsQty}
                           onChange={(v) => updateTimeSlot(index, 'rejectsQty', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                       <td className={`border border-gray-300 px-3 py-2 text-center font-medium ${hasHighRejects ? 'text-red-600' : 'text-gray-700'}`}>
-                        {rejectPercentage > 0 ? (
+                        {currentSlotGoodQty || currentSlotRejectsQty ? (
                           <>
                             {rejectPercentage.toFixed(2)}%
                             {hasHighRejects && <span className="ml-1">⚠️</span>}
@@ -982,16 +983,16 @@ export default function FormSubmission() {
                         <TextInput
                           value={slot.comments}
                           onChange={(v) => updateTimeSlot(index, 'comments', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                       <td className="border border-gray-300 px-3 py-2">
                         <TextInput
                           value={slot.qcCheck}
                           onChange={(v) => updateTimeSlot(index, 'qcCheck', v)}
-                          disabled={isReadOnly}
-                          className="border-0"
+                          disabled={isReadOnly || isFutureTime}
+                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                     </tr>

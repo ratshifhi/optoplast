@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Users, Plus, Mail, Trash2, Edit, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useSession } from 'next-auth/react';
+import { getUserRole, canManageUsers, canCreateRole } from '@/lib/auth-utils';
 
 interface User {
   id: string;
@@ -16,10 +18,19 @@ interface User {
 }
 
 export default function UserManagementPage() {
+  const { data: session } = useSession();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  // Get current user role
+  const currentUserRole = getUserRole(session);
+
+  // Check permissions
+  const canManage = canManageUsers(currentUserRole);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -28,6 +39,14 @@ export default function UserManagementPage() {
     role: 'user' as 'admin' | 'manager' | 'user',
     sendInvite: true,
   });
+
+  // Redirect if user doesn't have permission
+  useEffect(() => {
+    if (session && !canManage) {
+      window.location.href = '/dashboard/form-submission';
+      return;
+    }
+  }, [session, canManage]);
 
   useEffect(() => {
     loadUsers();
@@ -51,6 +70,13 @@ export default function UserManagementPage() {
     e.preventDefault();
     setLoading(true);
     setError('');
+
+    // Check if user can create this role
+    if (!canCreateRole(currentUserRole, formData.role)) {
+      setError('You do not have permission to create users with this role');
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await fetch('/api/users', {
@@ -158,6 +184,69 @@ export default function UserManagementPage() {
     } catch (err: any) {
       alert(err.message);
     }
+  };
+
+  const handleEditUser = (user: User) => {
+    setEditingUser(user);
+    setIsEditMode(true);
+    setFormData({
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      sendInvite: false, // Don't send invite when editing
+    });
+    setShowModal(true);
+  };
+
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+
+    setLoading(true);
+    setError('');
+
+    // Check if user can create this role (for role changes)
+    if (formData.role !== editingUser.role && !canCreateRole(currentUserRole, formData.role)) {
+      setError('You do not have permission to assign this role');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const updateData = {
+        name: formData.name,
+        role: formData.role,
+      };
+
+      const response = await fetch(`/api/users/${editingUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updateData),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to update user');
+      }
+
+      await loadUsers();
+      setShowModal(false);
+      setIsEditMode(false);
+      setEditingUser(null);
+      setFormData({ email: '', name: '', role: 'user', sendInvite: true });
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setIsEditMode(false);
+    setEditingUser(null);
+    setFormData({ email: '', name: '', role: 'user', sendInvite: true });
+    setError('');
   };
 
   return (
@@ -307,8 +396,12 @@ export default function UserManagementPage() {
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg"
                 >
                   <option value="user">User</option>
-                  <option value="manager">Manager</option>
-                  <option value="admin">Admin</option>
+                  {canCreateRole(currentUserRole, 'manager') && (
+                    <option value="manager">Manager</option>
+                  )}
+                  {canCreateRole(currentUserRole, 'admin') && (
+                    <option value="admin">Admin</option>
+                  )}
                 </select>
               </div>
               <div className="flex items-center gap-2">

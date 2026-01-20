@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { userService } from '@/lib/user-service';
 import { emailService } from '@/lib/email-service';
+import { requireRole } from '@/lib/auth-utils';
 
 // POST /api/users/[id]/activate - Admin: Activate user with temporary password
 export async function POST(
@@ -9,11 +10,8 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Require manager role or higher
+    const { session } = await requireRole('manager');
 
     // Get user to activate
     const user = await userService.getById(params.id);
@@ -50,6 +48,9 @@ export async function POST(
     });
   } catch (error: any) {
     console.error('Error activating user:', error);
+    if (error.message === 'Unauthorized' || error.message === 'Insufficient permissions') {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     return NextResponse.json(
       { error: error.message || 'Failed to activate user' },
       { status: 500 }
