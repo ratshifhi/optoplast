@@ -235,11 +235,17 @@ export default function FormSubmission() {
       setError(null);
       const data = await formSubmissionService.getAll();
       
-      // Migrate existing submissions to ensure they have 24 time slots
-      const migratedData = data.map(submission => ({
-        ...submission,
-        timeSlots: migrateTimeSlots(submission.timeSlots || [])
-      }));
+      // Migrate existing submissions to ensure they have timestamps and 24 time slots
+      const migratedData = data.map(submission => {
+        const now = new Date().toISOString();
+        return {
+          ...submission,
+          // Add timestamps if missing
+          createdAt: submission.createdAt || now,
+          updatedAt: submission.updatedAt || now,
+          timeSlots: migrateTimeSlots(submission.timeSlots || [])
+        };
+      });
       
       setSubmissions(migratedData);
       
@@ -248,10 +254,15 @@ export default function FormSubmission() {
         console.log('No data found, initializing sample data...');
         await formSubmissionUtils.initializeSampleData(session?.user?.name || undefined);
         const newData = await formSubmissionService.getAll();
-        const migratedNewData = newData.map(submission => ({
-          ...submission,
-          timeSlots: migrateTimeSlots(submission.timeSlots || [])
-        }));
+        const migratedNewData = newData.map(submission => {
+          const now = new Date().toISOString();
+          return {
+            ...submission,
+            createdAt: submission.createdAt || now,
+            updatedAt: submission.updatedAt || now,
+            timeSlots: migrateTimeSlots(submission.timeSlots || [])
+          };
+        });
         setSubmissions(migratedNewData);
       }
     } catch (err: any) {
@@ -633,20 +644,26 @@ export default function FormSubmission() {
                   </td>
                   <td className="py-4 px-4 text-sm text-gray-900">
                     <div className="text-xs">
-                      <div>{new Date(s.createdAt).toLocaleDateString()}</div>
-                      <div className="text-gray-500">{new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                      <div>
+                        {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—'}
+                      </div>
+                      <div className="text-gray-500">
+                        {s.createdAt ? new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                      </div>
                     </div>
                   </td>
                   <td className="py-4 px-4 text-sm text-gray-900">
                     <div className="text-xs">
                       <div className="flex items-center gap-1">
-                        {new Date(s.updatedAt).toLocaleDateString()}
+                        {s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : '—'}
                         {/* Show indicator if updated recently (within last hour) */}
-                        {new Date().getTime() - new Date(s.updatedAt).getTime() < 3600000 && (
+                        {s.updatedAt && new Date().getTime() - new Date(s.updatedAt).getTime() < 3600000 && (
                           <span className="w-2 h-2 bg-green-500 rounded-full" title="Recently updated"></span>
                         )}
                       </div>
-                      <div className="text-gray-500">{new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                      <div className="text-gray-500">
+                        {s.updatedAt ? new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                      </div>
                     </div>
                   </td>
                   <td className="py-4 px-4">
