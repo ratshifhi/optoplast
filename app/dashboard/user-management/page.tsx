@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Users, Plus, Mail, Trash2, Edit, RefreshCw } from 'lucide-react';
+import { Users, Plus, Mail, Trash2, Edit, RefreshCw, UserX } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useSession } from 'next-auth/react';
 import { getUserRole, canManageUsers, canCreateRole } from '@/lib/auth-utils';
@@ -323,13 +323,22 @@ export default function UserManagementPage() {
                           </button>
                         </>
                       )}
+                      {/* Edit button - available for all users */}
+                      <button
+                        onClick={() => handleEditUser(user)}
+                        className="text-blue-600 hover:text-blue-700"
+                        title="Edit user"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      {/* Suspend button */}
                       {user.status === 'active' && (
                         <button
                           onClick={() => handleSuspendUser(user.id)}
                           className="text-orange-600 hover:text-orange-700"
                           title="Suspend user"
                         >
-                          <Edit className="w-4 h-4" />
+                          <UserX className="w-4 h-4" />
                         </button>
                       )}
                       {user.status === 'suspended' && (
@@ -357,12 +366,14 @@ export default function UserManagementPage() {
         </div>
       </div>
 
-      {/* Create User Modal */}
+      {/* Create/Edit User Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4">Invite New User</h2>
-            <form onSubmit={handleCreateUser} className="space-y-4">
+            <h2 className="text-xl font-bold mb-4">
+              {isEditMode ? 'Edit User' : 'Invite New User'}
+            </h2>
+            <form onSubmit={isEditMode ? handleUpdateUser : handleCreateUser} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                 <Input
@@ -370,6 +381,8 @@ export default function UserManagementPage() {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
+                  disabled={isEditMode} // Disable email editing in edit mode
+                  className={isEditMode ? 'bg-gray-100' : ''}
                 />
               </div>
               <div>
@@ -397,21 +410,23 @@ export default function UserManagementPage() {
                   )}
                 </select>
               </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={formData.sendInvite}
-                  onChange={(e) => setFormData({ ...formData, sendInvite: e.target.checked })}
-                  id="sendInvite"
-                />
-                <label htmlFor="sendInvite" className="text-sm text-gray-700">
-                  Send invitation email
-                </label>
-              </div>
+              {!isEditMode && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={formData.sendInvite}
+                    onChange={(e) => setFormData({ ...formData, sendInvite: e.target.checked })}
+                    id="sendInvite"
+                  />
+                  <label htmlFor="sendInvite" className="text-sm text-gray-700">
+                    Send invitation email
+                  </label>
+                </div>
+              )}
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={handleCloseModal}
                   className="flex-1 px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50"
                 >
                   Cancel
@@ -421,7 +436,10 @@ export default function UserManagementPage() {
                   disabled={loading}
                   className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {loading ? 'Creating...' : 'Create User'}
+                  {loading 
+                    ? (isEditMode ? 'Updating...' : 'Creating...') 
+                    : (isEditMode ? 'Update User' : 'Create User')
+                  }
                 </button>
               </div>
             </form>
