@@ -360,59 +360,8 @@ export const formSubmissionService = createFormSubmissionService();
 export const formSubmissionUtils = {
   // Initialize with sample data if Firestore collection is empty
   initializeSampleData: async (currentUserName?: string): Promise<void> => {
-    try {
-      const existing = await formSubmissionService.getAll();
-      if (existing.length > 0) return; // Already has data
-
-      const userName = currentUserName || 'K. Valentyn';
-      const sampleData: CreateFormSubmissionData = {
-        date: new Date().toISOString().split('T')[0],
-        machineNumber: 'M-001',
-        workItem: 'Klipdrift Premium (WI-03-01-47)',
-        startupCleared: 'John Doe',
-        mqrSignOff: userName, // Use current user or default
-        employeeNumber: 'EMP-001',
-        signature: 'Sample Signature',
-        pictureUrl: '',
-        timeSlots: Array.from({ length: 24 }, (_, i) => {
-          const hour = i.toString().padStart(2, '0');
-          const time = `${hour}:00`;
-          
-          // Add sample data for a few hours, leave others empty
-          if (i >= 8 && i <= 16 && i % 2 === 0) {
-            return {
-              time,
-              item: `Sample Item ${Math.floor(i/2)}`,
-              opAuto: i % 4 === 0 ? 'AUTO' : 'OP',
-              cycle: (50 + i * 5).toString(),
-              counter: (100 + i * 10).toString(),
-              goodQty: (95 + i * 5).toString(),
-              rejectsQty: Math.floor(Math.random() * 5).toString(),
-              comments: i === 16 ? 'End of shift' : 'Running smoothly',
-              qcCheck: 'Passed'
-            };
-          }
-          
-          // Return empty slot for other hours
-          return {
-            time,
-            item: '',
-            opAuto: '',
-            cycle: '',
-            counter: '',
-            goodQty: '',
-            rejectsQty: '',
-            comments: '',
-            qcCheck: ''
-          };
-        }),
-        status: 'Active',
-      };
-
-      await formSubmissionService.create(sampleData);
-    } catch (error) {
-      console.error('Failed to initialize sample data:', error);
-    }
+    // Sample data initialization disabled
+    return;
   },
 
   // Export data to JSON (works with both localStorage and Firestore)

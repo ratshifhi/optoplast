@@ -30,26 +30,7 @@ const EMPTY_FORM: Appointment = {
 
 export default function Appointments() {
   const [appointments, setAppointments] = useState<Appointment[]>([
-    {
-      id: 1,
-      patient: 'John Doe',
-      age: 45,
-      date: '2024-01-15',
-      time: '09:00',
-      doctor: 'Dr. Smith',
-      type: 'Checkup',
-      status: 'Confirmed',
-    },
-    {
-      id: 2,
-      patient: 'Jane Smith',
-      age: 32,
-      date: '2024-01-15',
-      time: '10:30',
-      doctor: 'Dr. Johnson',
-      type: 'Consultation',
-      status: 'Pending',
-    },
+    // No sample data - will be populated from real data
   ]);
 
   const [search, setSearch] = useState('');

@@ -33,11 +33,8 @@ export default function Dashboard() {
     },
   ];
 
-  const recentAppointments = [
-    { id: 1, patient: 'John Doe', time: '09:00 AM', doctor: 'Dr. Smith', status: 'Confirmed' },
-    { id: 2, patient: 'Jane Smith', time: '10:30 AM', doctor: 'Dr. Johnson', status: 'Pending' },
-    { id: 3, patient: 'Bob Wilson', time: '02:00 PM', doctor: 'Dr. Brown', status: 'Confirmed' },
-    { id: 4, patient: 'Alice Davis', time: '03:30 PM', doctor: 'Dr. Smith', status: 'Confirmed' },
+  const recentAppointments: any[] = [
+    // No sample data - will be populated from real data
   ];
 
   return (
@@ -88,34 +85,42 @@ export default function Dashboard() {
             Recent Appointments
           </h2>
           <div className="space-y-3">
-            {recentAppointments.map((appointment) => (
-              <div
-                key={appointment.id}
-                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-semibold">
-                    {appointment.patient.charAt(0)}
+            {recentAppointments.length > 0 ? (
+              recentAppointments.map((appointment) => (
+                <div
+                  key={appointment.id}
+                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-semibold">
+                      {appointment.patient.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="font-medium text-gray-900">{appointment.patient}</p>
+                      <p className="text-sm text-gray-500">{appointment.doctor}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-gray-900">{appointment.patient}</p>
-                    <p className="text-sm text-gray-500">{appointment.doctor}</p>
+                  <div className="text-right">
+                    <p className="text-sm font-medium text-gray-900">{appointment.time}</p>
+                    <span
+                      className={`text-xs px-2 py-1 rounded-full ${
+                        appointment.status === 'Confirmed'
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-yellow-100 text-yellow-700'
+                      }`}
+                    >
+                      {appointment.status}
+                    </span>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium text-gray-900">{appointment.time}</p>
-                  <span
-                    className={`text-xs px-2 py-1 rounded-full ${
-                      appointment.status === 'Confirmed'
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-yellow-100 text-yellow-700'
-                    }`}
-                  >
-                    {appointment.status}
-                  </span>
-                </div>
+              ))
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <Calendar className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                <p>No recent appointments</p>
+                <p className="text-sm">Appointments will appear here when scheduled</p>
               </div>
-            ))}
+            )}
           </div>
         </div>
 

@@ -286,22 +286,7 @@ export default function FormSubmission() {
       
       setSubmissions(migratedData);
       
-      // Initialize sample data if empty
-      if (data.length === 0) {
-        console.log('No data found, initializing sample data...');
-        await formSubmissionUtils.initializeSampleData(session?.user?.name || undefined);
-        const newData = await formSubmissionService.getAll();
-        const migratedNewData = newData.map(submission => {
-          const now = new Date().toISOString();
-          return {
-            ...submission,
-            createdAt: submission.createdAt || now,
-            updatedAt: submission.updatedAt || now,
-            timeSlots: migrateTimeSlots(submission.timeSlots || [])
-          };
-        });
-        setSubmissions(migratedNewData);
-      }
+      // Sample data initialization removed - start with empty data
     } catch (err: any) {
       console.error('Error loading data:', err);
       if (err?.code === 'STORAGE_UNAVAILABLE') {
