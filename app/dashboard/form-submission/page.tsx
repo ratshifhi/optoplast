@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText } from 'lucide-react';
+import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText, ChevronUp, ChevronDown } from 'lucide-react';
 import type { 
   FormSubmission, 
   CreateFormSubmissionData, 
@@ -76,7 +76,7 @@ const EMPTY_FORM: CreateFormSubmissionData = {
   employeeNumber: '',
   signature: '',
   pictureUrl: '',
-  timeSlots: TIME_SLOTS.map(time => ({ ...EMPTY_TIME_SLOT, time })),
+  timeSlots: [], // Start with empty time slots
   status: 'Active',
 };
 
@@ -93,6 +93,43 @@ function SectionTitle({ title, subtitle }: { title: string; subtitle?: string })
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return <label className="block text-sm font-medium text-gray-700 mb-1">{children}</label>;
+}
+
+function TextArea({
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  required,
+  error,
+  className,
+  rows = 2,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+  error?: string;
+  className?: string;
+  rows?: number;
+}) {
+  return (
+    <div>
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        disabled={disabled}
+        required={required}
+        rows={rows}
+        className={`w-full px-2 py-1 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none text-xs ${
+          error ? 'border-red-300' : 'border-gray-200'
+        } ${disabled ? 'bg-gray-50 text-gray-500' : 'bg-white'} ${className || ''}`}
+      />
+      {error ? <p className="text-xs text-red-600 mt-1">{error}</p> : null}
+    </div>
+  );
 }
 
 function TextInput({
@@ -126,7 +163,7 @@ function TextInput({
         disabled={disabled}
         required={required}
         max={max}
-        className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+        className={`w-full px-2 py-1 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs ${
           error ? 'border-red-300' : 'border-gray-200'
         } ${disabled ? 'bg-gray-50 text-gray-500' : 'bg-white'} ${className || ''}`}
       />
@@ -155,25 +192,25 @@ function ModalShell({
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="absolute inset-0 flex items-center justify-center p-4">
-        <div className="w-full max-w-6xl bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
-          <div className="flex items-start justify-between px-6 py-4 border-b border-gray-100">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+      <div className="absolute inset-0 flex items-center justify-center p-2 sm:p-4">
+        <div className="w-full max-w-7xl bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden max-h-[95vh] flex flex-col">
+          <div className="flex items-start justify-between px-4 sm:px-6 py-4 border-b border-gray-100 flex-shrink-0">
+            <div className="min-w-0 flex-1 pr-4">
+              <h2 className="text-lg font-semibold text-gray-900 truncate">{title}</h2>
               {subtitle ? <p className="text-sm text-gray-500 mt-1">{subtitle}</p> : null}
             </div>
             <button
               onClick={onClose}
-              className="p-2 rounded-lg hover:bg-gray-50 text-gray-600"
+              className="p-2 rounded-lg hover:bg-gray-50 text-gray-600 flex-shrink-0"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="px-6 py-5 max-h-[75vh] overflow-y-auto">{children}</div>
+          <div className="px-4 sm:px-6 py-5 overflow-y-auto flex-1">{children}</div>
 
-          {footer ? <div className="px-6 py-4 border-t border-gray-100">{footer}</div> : null}
+          {footer ? <div className="px-4 sm:px-6 py-4 border-t border-gray-100 flex-shrink-0">{footer}</div> : null}
         </div>
       </div>
     </div>
@@ -360,13 +397,24 @@ export default function FormSubmission() {
     return allTimeSlots;
   };
 
-  // Helper function to ensure form has all 24 time slots
+  // Helper function to ensure form has all 24 time slots (for view mode)
   const ensureAllTimeSlots = (formData: any) => {
     const migratedTimeSlots = migrateTimeSlots(formData.timeSlots || []);
     
     return {
       ...formData,
       timeSlots: migratedTimeSlots
+    };
+  };
+
+  // Helper function to filter out empty time slots (for edit mode)
+  const filterOnlyDataTimeSlots = (formData: any) => {
+    const timeSlots = formData.timeSlots || [];
+    const filteredTimeSlots = timeSlots.filter((slot: TimeSlot) => hasTimeSlotData(slot));
+    
+    return {
+      ...formData,
+      timeSlots: filteredTimeSlots
     };
   };
 
@@ -385,7 +433,7 @@ export default function FormSubmission() {
     if (!s) return;
     setModalMode('edit');
     setSelectedId(id);
-    setForm(ensureAllTimeSlots({ ...s }));
+    setForm(filterOnlyDataTimeSlots({ ...s }));
     setErrors({});
     setModalOpen(true);
   }
@@ -528,6 +576,39 @@ export default function FormSubmission() {
     setForm((prev) => ({ ...prev, timeSlots: updatedTimeSlots }));
   }
 
+  // Add new time slot row
+  function addTimeSlot() {
+    const newTimeSlot: TimeSlot = { ...EMPTY_TIME_SLOT };
+    setForm((prev) => ({ 
+      ...prev, 
+      timeSlots: [...prev.timeSlots, newTimeSlot] 
+    }));
+  }
+
+  // Remove time slot row
+  function removeTimeSlot(index: number) {
+    setForm((prev) => ({ 
+      ...prev, 
+      timeSlots: prev.timeSlots.filter((_, i) => i !== index) 
+    }));
+  }
+
+  // Move time slot up
+  function moveTimeSlotUp(index: number) {
+    if (index === 0) return;
+    const updatedTimeSlots = [...form.timeSlots];
+    [updatedTimeSlots[index - 1], updatedTimeSlots[index]] = [updatedTimeSlots[index], updatedTimeSlots[index - 1]];
+    setForm((prev) => ({ ...prev, timeSlots: updatedTimeSlots }));
+  }
+
+  // Move time slot down
+  function moveTimeSlotDown(index: number) {
+    if (index === form.timeSlots.length - 1) return;
+    const updatedTimeSlots = [...form.timeSlots];
+    [updatedTimeSlots[index], updatedTimeSlots[index + 1]] = [updatedTimeSlots[index + 1], updatedTimeSlots[index]];
+    setForm((prev) => ({ ...prev, timeSlots: updatedTimeSlots }));
+  }
+
   // Refresh data function
   const refreshData = () => {
     loadData();
@@ -536,14 +617,14 @@ export default function FormSubmission() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Form Submission</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Form Submission</h1>
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors w-full sm:w-auto"
         >
           <Plus className="w-5 h-5" />
-          New Submission
+          <span className="sm:inline">New Submission</span>
         </button>
       </div>
 
@@ -570,8 +651,8 @@ export default function FormSubmission() {
       {/* List wrapper */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         {/* Top controls */}
-        <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
-          <div className="flex items-center gap-4 flex-wrap">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
               <TextInput
@@ -579,21 +660,21 @@ export default function FormSubmission() {
                 placeholder="Search submissions..."
                 value={query}
                 onChange={(v) => setQuery(v)}
-                className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-64"
+                className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-64"
               />
             </div>
 
-            <button className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50">
+            <button className="flex items-center justify-center gap-2 px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50">
               <Filter className="w-4 h-4" />
-              Filters
+              <span>Filters</span>
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-500">Status:</span>
+              <span className="text-sm text-gray-500 whitespace-nowrap">Status:</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                className="px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white flex-1 sm:flex-none"
               >
                 <option value="all">All</option>
                 <option value="Active">Active</option>
@@ -610,99 +691,180 @@ export default function FormSubmission() {
             <p>Loading submissions...</p>
           </div>
         ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Date</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Machine</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Start-up Cleared</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">MQR Sign-off</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Status</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Created</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Updated</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s) => (
-                <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="py-4 px-4 text-sm text-gray-900">
-                    {s.date ? new Date(s.date).toLocaleDateString() : '—'}
-                  </td>
-                  <td className="py-4 px-4 text-sm text-gray-900">{s.machineNumber || '—'}</td>
-                  <td className="py-4 px-4 text-sm text-gray-900">{s.startupCleared || '—'}</td>
-                  <td className="py-4 px-4 text-sm text-gray-900">{s.mqrSignOff || '—'}</td>
-                  <td className="py-4 px-4">
-                    <span
-                      className={`text-sm px-3 py-1 rounded-full ${
-                        s.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
-                      }`}
-                    >
-                      {s.status}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4 text-sm text-gray-900">
-                    <div className="text-xs">
-                      <div>
-                        {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—'}
+        <>
+          {/* Desktop Table View */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Date</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Machine</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Start-up Cleared</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">MQR Sign-off</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Status</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Created</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Updated</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((s) => (
+                  <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="py-4 px-4 text-sm text-gray-900">
+                      {s.date ? new Date(s.date).toLocaleDateString() : '—'}
+                    </td>
+                    <td className="py-4 px-4 text-sm text-gray-900">{s.machineNumber || '—'}</td>
+                    <td className="py-4 px-4 text-sm text-gray-900">{s.startupCleared || '—'}</td>
+                    <td className="py-4 px-4 text-sm text-gray-900">{s.mqrSignOff || '—'}</td>
+                    <td className="py-4 px-4">
+                      <span
+                        className={`text-sm px-3 py-1 rounded-full ${
+                          s.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 text-sm text-gray-900">
+                      <div className="text-xs">
+                        <div>
+                          {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—'}
+                        </div>
+                        <div className="text-gray-500">
+                          {s.createdAt ? new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                        </div>
                       </div>
-                      <div className="text-gray-500">
-                        {s.createdAt ? new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                    </td>
+                    <td className="py-4 px-4 text-sm text-gray-900">
+                      <div className="text-xs">
+                        <div className="flex items-center gap-1">
+                          {s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : '—'}
+                          {/* Show indicator if updated recently (within last hour) */}
+                          {s.updatedAt && new Date().getTime() - new Date(s.updatedAt).getTime() < 3600000 && (
+                            <span className="w-2 h-2 bg-green-500 rounded-full" title="Recently updated"></span>
+                          )}
+                        </div>
+                        <div className="text-gray-500">
+                          {s.updatedAt ? new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4 text-sm text-gray-900">
-                    <div className="text-xs">
-                      <div className="flex items-center gap-1">
-                        {s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : '—'}
-                        {/* Show indicator if updated recently (within last hour) */}
-                        {s.updatedAt && new Date().getTime() - new Date(s.updatedAt).getTime() < 3600000 && (
-                          <span className="w-2 h-2 bg-green-500 rounded-full" title="Recently updated"></span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openView(s.id)}
+                          className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                        >
+                          View
+                        </button>
+                        <button
+                          onClick={() => openEdit(s.id)}
+                          className="text-gray-700 hover:text-gray-900 text-sm font-medium"
+                        >
+                          Edit
+                        </button>
+                        {canDelete && (
+                          <button
+                            onClick={() => onDelete(s.id)}
+                            className="text-red-600 hover:text-red-700 text-sm font-medium"
+                          >
+                            Delete
+                          </button>
                         )}
                       </div>
-                      <div className="text-gray-500">
-                        {s.updatedAt ? new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => openView(s.id)}
-                        className="text-blue-600 hover:text-blue-700 text-sm font-medium"
-                      >
-                        View
-                      </button>
-                      <button
-                        onClick={() => openEdit(s.id)}
-                        className="text-gray-700 hover:text-gray-900 text-sm font-medium"
-                      >
-                        Edit
-                      </button>
-                      {canDelete && (
-                        <button
-                          onClick={() => onDelete(s.id)}
-                          className="text-red-600 hover:text-red-700 text-sm font-medium"
-                        >
-                          Delete
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                ))}
 
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="text-center py-12 text-gray-500">
-                    {query || statusFilter !== 'all' ? 'No submissions found. Try changing your search or filters.' : 'No submissions yet. Create your first submission!'}
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="text-center py-12 text-gray-500">
+                      {query || statusFilter !== 'all' ? 'No submissions found. Try changing your search or filters.' : 'No submissions yet. Create your first submission!'}
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="lg:hidden space-y-4">
+            {filtered.map((s) => (
+              <div key={s.id} className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <h3 className="font-semibold text-gray-900">{s.machineNumber || 'Unknown Machine'}</h3>
+                    <p className="text-sm text-gray-600">
+                      {s.date ? new Date(s.date).toLocaleDateString() : 'No date'}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${
+                      s.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+                    }`}
+                  >
+                    {s.status}
+                  </span>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-3 text-sm mb-4">
+                  <div>
+                    <span className="text-gray-500">Start-up:</span>
+                    <p className="font-medium">{s.startupCleared || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">MQR Sign-off:</span>
+                    <p className="font-medium">{s.mqrSignOff || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Created:</span>
+                    <p className="text-xs">
+                      {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—'}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Updated:</span>
+                    <p className="text-xs flex items-center gap-1">
+                      {s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : '—'}
+                      {s.updatedAt && new Date().getTime() - new Date(s.updatedAt).getTime() < 3600000 && (
+                        <span className="w-2 h-2 bg-green-500 rounded-full" title="Recently updated"></span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => openView(s.id)}
+                    className="flex-1 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 text-sm font-medium"
+                  >
+                    View
+                  </button>
+                  <button
+                    onClick={() => openEdit(s.id)}
+                    className="flex-1 px-3 py-2 bg-gray-50 text-gray-700 rounded-lg hover:bg-gray-100 text-sm font-medium"
+                  >
+                    Edit
+                  </button>
+                  {canDelete && (
+                    <button
+                      onClick={() => onDelete(s.id)}
+                      className="flex-1 px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 text-sm font-medium"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {filtered.length === 0 && (
+              <div className="text-center py-12 text-gray-500">
+                <p>{query || statusFilter !== 'all' ? 'No submissions found. Try changing your search or filters.' : 'No submissions yet. Create your first submission!'}</p>
+              </div>
+            )}
+          </div>
+        </>
         )}
       </div>
 
@@ -719,8 +881,8 @@ export default function FormSubmission() {
         }
         onClose={closeModal}
         footer={
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-xs text-gray-500">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-gray-500 order-2 sm:order-1">
               {modalMode !== 'create' && selectedSubmission ? (
                 <div className="space-y-1">
                   <div>
@@ -735,12 +897,12 @@ export default function FormSubmission() {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 order-1 sm:order-2">
               {modalMode === 'view' && selectedId ? (
                 <>
                   <button
                     onClick={() => openEdit(selectedId)}
-                    className="px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-800 inline-flex items-center gap-2"
+                    className="px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-800 inline-flex items-center justify-center gap-2"
                   >
                     <Pencil className="w-4 h-4" />
                     Edit
@@ -763,16 +925,16 @@ export default function FormSubmission() {
                   </button>
                   <button
                     onClick={onSave}
-                    className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                    className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                     disabled={loading}
                   >
                     {loading ? (
                       <>
                         <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                        {modalMode === 'create' ? 'Creating...' : 'Saving...'}
+                        <span className="hidden sm:inline">{modalMode === 'create' ? 'Creating...' : 'Saving...'}</span>
                       </>
                     ) : (
-                      <>{modalMode === 'create' ? 'Create Submission' : 'Save Changes'}</>
+                      <span>{modalMode === 'create' ? 'Create Submission' : 'Save Changes'}</span>
                     )}
                   </button>
                 </>
@@ -819,7 +981,7 @@ export default function FormSubmission() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <FieldLabel>DATE</FieldLabel>
                 <TextInput
@@ -850,7 +1012,7 @@ export default function FormSubmission() {
                 />
               </div>
 
-              <div>
+              <div className="sm:col-span-2 lg:col-span-1">
                 <FieldLabel>WORK ITEM</FieldLabel>
                 {isReadOnly ? (
                   <TextInput
@@ -879,7 +1041,7 @@ export default function FormSubmission() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
               <div>
                 <FieldLabel>EMPLOYEE NUMBER</FieldLabel>
                 <TextInput
@@ -961,22 +1123,36 @@ export default function FormSubmission() {
 
           {/* Production Table */}
           <div className="rounded-lg border border-gray-200 p-5">
-            <SectionTitle title="MACHINE PRODUCTION SHEET" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
+              <SectionTitle title="MACHINE PRODUCTION SHEET" />
+              {!isReadOnly && (
+                <button
+                  type="button"
+                  onClick={addTimeSlot}
+                  className="flex items-center justify-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm w-full sm:w-auto"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Time Entry
+                </button>
+              )}
+            </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full border border-gray-300">
+            <div className="overflow-x-auto -mx-5 sm:mx-0">
+              <div className="min-w-full inline-block align-middle px-5 sm:px-0">
+                <table className="w-full border border-gray-300 min-w-[800px]">
                 <thead>
                   <tr className="bg-gray-50">
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">TIME</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">ITEM</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">OP/AUTO</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">CYCLE</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">COUNTER</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">GOOD Qty</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">REJECTS Qty</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">REJECT %</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">COMMENTS/MEASUREMENTS</th>
-                    <th className="border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">QC Check</th>
+                    {!isReadOnly && <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Actions</th>}
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">TIME</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-24">ITEM</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">OP/AUTO</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">CYCLE</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">COUNTER</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">GOOD Qty</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">REJECTS Qty</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">REJECT %</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-32">COMMENTS/MEASUREMENTS</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">QC Check</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1000,98 +1176,166 @@ export default function FormSubmission() {
                     
                     return (
                     <tr key={`${index}-${slot.time}`} className={`${isFutureTime ? 'bg-red-50' : ''} ${hasHighRejects ? 'bg-yellow-50 border-2 border-yellow-400' : ''}`}>
-                      <td className="border border-gray-300 px-3 py-2">
-                        <TextInput
-                          value={slot.time}
-                          onChange={() => {}}
-                          disabled
-                          className={`border-0 bg-transparent ${isFutureTime ? 'text-red-600 font-medium' : ''}`}
-                        />
+                      {!isReadOnly && (
+                        <td className="border border-gray-300 px-1 py-1">
+                          <div className="flex flex-col gap-1">
+                            <button
+                              type="button"
+                              onClick={() => moveTimeSlotUp(index)}
+                              disabled={index === 0}
+                              className="p-1 text-gray-500 hover:text-gray-700 disabled:opacity-30"
+                              title="Move up"
+                            >
+                              <ChevronUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveTimeSlotDown(index)}
+                              disabled={index === form.timeSlots.length - 1}
+                              className="p-1 text-gray-500 hover:text-gray-700 disabled:opacity-30"
+                              title="Move down"
+                            >
+                              <ChevronDown className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeTimeSlot(index)}
+                              className="p-1 text-red-500 hover:text-red-700"
+                              title="Remove"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                      <td className="border border-gray-300 px-2 py-1">
+                        {isReadOnly ? (
+                          <div className="text-xs">{slot.time || '—'}</div>
+                        ) : (
+                          <select
+                            value={slot.time}
+                            onChange={(e) => updateTimeSlot(index, 'time', e.target.value)}
+                            disabled={isFutureTime}
+                            className={`w-full px-1 py-1 border-0 bg-transparent text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 ${
+                              isFutureTime ? 'text-red-600 font-medium' : ''
+                            }`}
+                          >
+                            <option value="">Select...</option>
+                            {TIME_SLOTS.map(time => (
+                              <option key={time} value={time}>{time}</option>
+                            ))}
+                          </select>
+                        )}
                         {isFutureTime && (
-                          <p className="text-xs text-red-600 mt-1">⚠️ Future time</p>
+                          <p className="text-xs text-red-600 mt-1">⚠️ Future</p>
                         )}
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
+                      <td className="border border-gray-300 px-2 py-1">
                         <TextInput
                           value={slot.item}
                           onChange={(v) => updateTimeSlot(index, 'item', v)}
                           disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          className={`border-0 text-xs ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
-                        <TextInput
-                          value={slot.opAuto}
-                          onChange={(v) => updateTimeSlot(index, 'opAuto', v)}
-                          disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
-                        />
+                      <td className="border border-gray-300 px-2 py-1">
+                        {isReadOnly ? (
+                          <div className="text-xs">{slot.opAuto || '—'}</div>
+                        ) : (
+                          <select
+                            value={slot.opAuto}
+                            onChange={(e) => updateTimeSlot(index, 'opAuto', e.target.value)}
+                            disabled={isFutureTime}
+                            className={`w-full px-1 py-1 border-0 bg-transparent text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 ${
+                              isFutureTime ? 'bg-gray-100 text-gray-400' : ''
+                            }`}
+                          >
+                            <option value="">Select...</option>
+                            <option value="OP">OP</option>
+                            <option value="AUTO">AUTO</option>
+                          </select>
+                        )}
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
+                      <td className="border border-gray-300 px-2 py-1">
                         <TextInput
                           value={slot.cycle}
                           onChange={(v) => updateTimeSlot(index, 'cycle', v)}
                           disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          className={`border-0 text-xs ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                           placeholder="0"
                         />
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
+                      <td className="border border-gray-300 px-2 py-1">
                         <TextInput
                           value={slot.counter}
                           onChange={(v) => updateTimeSlot(index, 'counter', v)}
                           disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          className={`border-0 text-xs ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
+                      <td className="border border-gray-300 px-2 py-1">
                         <TextInput
                           value={slot.goodQty}
                           onChange={(v) => updateTimeSlot(index, 'goodQty', v)}
                           disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          className={`border-0 text-xs ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
+                      <td className="border border-gray-300 px-2 py-1">
                         <TextInput
                           value={slot.rejectsQty}
                           onChange={(v) => updateTimeSlot(index, 'rejectsQty', v)}
                           disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          className={`border-0 text-xs ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
-                      <td className={`border border-gray-300 px-3 py-2 text-center font-medium ${hasHighRejects ? 'text-red-600' : 'text-gray-700'}`}>
-                        {currentSlotGoodQty || currentSlotRejectsQty ? (
-                          <>
-                            {rejectPercentage.toFixed(2)}%
-                            {hasHighRejects && <span className="ml-1">⚠️</span>}
-                          </>
-                        ) : (
-                          '—'
-                        )}
+                      <td className={`border border-gray-300 px-2 py-1 text-center font-medium ${hasHighRejects ? 'text-red-600' : 'text-gray-700'}`}>
+                        <div className="text-xs">
+                          {currentSlotGoodQty || currentSlotRejectsQty ? (
+                            <>
+                              {rejectPercentage.toFixed(2)}%
+                              {hasHighRejects && <span className="ml-1">⚠️</span>}
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </div>
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
-                        <TextInput
+                      <td className="border border-gray-300 px-2 py-1">
+                        <TextArea
                           value={slot.comments}
                           onChange={(v) => updateTimeSlot(index, 'comments', v)}
                           disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          className={`border-0 text-xs ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          rows={1}
                         />
                       </td>
-                      <td className="border border-gray-300 px-3 py-2">
+                      <td className="border border-gray-300 px-2 py-1">
                         <TextInput
                           value={slot.qcCheck}
                           onChange={(v) => updateTimeSlot(index, 'qcCheck', v)}
                           disabled={isReadOnly || isFutureTime}
-                          className={`border-0 ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
+                          className={`border-0 text-xs ${isFutureTime ? 'bg-gray-100 text-gray-400' : ''}`}
                         />
                       </td>
                     </tr>
                     );
                   })}
                   
+                  {/* Show message when no time slots */}
+                  {form.timeSlots.length === 0 && (
+                    <tr>
+                      <td colSpan={isReadOnly ? 10 : 11} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
+                        {modalMode === 'view' 
+                          ? 'No items recorded for this submission'
+                          : 'No time entries yet. Click "Add Time Entry" to get started.'
+                        }
+                      </td>
+                    </tr>
+                  )}
+                  
                   {/* Show message when no data rows in view mode */}
-                  {modalMode === 'view' && form.timeSlots.filter(hasTimeSlotData).length === 0 && (
+                  {modalMode === 'view' && form.timeSlots.length > 0 && form.timeSlots.filter(hasTimeSlotData).length === 0 && (
                     <tr>
                       <td colSpan={10} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
                         No items recorded for this submission
@@ -1100,10 +1344,11 @@ export default function FormSubmission() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Bottom Section */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
               <div>
                 <FieldLabel>DATE</FieldLabel>
                 <TextInput

@@ -35,13 +35,13 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false); // Default closed on mobile
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close user menu when clicking outside
+  // Close sidebar when clicking outside on mobile
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
@@ -53,6 +53,21 @@ export default function DashboardLayout({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
+  }, []);
+
+  // Set sidebar open by default on desktop
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setSidebarOpen(true);
+      } else {
+        setSidebarOpen(false);
+      }
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const handleSignOut = () => {
@@ -70,21 +85,29 @@ export default function DashboardLayout({
 
   return (
     <div className="flex h-screen bg-gray-50">
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 z-40 lg:hidden bg-black bg-opacity-50"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       <aside
         className={`${
-          sidebarOpen ? 'w-64' : 'w-20'
-        } bg-white border-r border-gray-200 transition-all duration-300 flex flex-col`}
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        } fixed lg:relative lg:translate-x-0 z-50 lg:z-auto w-64 lg:w-${sidebarOpen ? '64' : '20'} bg-white border-r border-gray-200 transition-all duration-300 flex flex-col h-full`}
       >
-        <div className="p-6 flex items-center gap-3">
-          <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl">
+        <div className="p-4 lg:p-6 flex items-center gap-3">
+          <div className="w-8 h-8 lg:w-10 lg:h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg lg:text-xl">
             O
           </div>
-          {sidebarOpen && (
-            <span className="font-bold text-xl text-gray-900">OPTOPLAST CC.</span>
+          {(sidebarOpen || window.innerWidth >= 1024) && (
+            <span className="font-bold text-lg lg:text-xl text-gray-900">OPTOPLAST CC.</span>
           )}
         </div>
 
-        <nav className="flex-1 px-4 space-y-2">
+        <nav className="flex-1 px-3 lg:px-4 space-y-2">
           <div className="text-xs font-semibold text-gray-400 uppercase mb-3 px-3">
             Menu
           </div>
@@ -100,14 +123,20 @@ export default function DashboardLayout({
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => {
+                  // Close sidebar on mobile after navigation
+                  if (window.innerWidth < 1024) {
+                    setSidebarOpen(false);
+                  }
+                }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                   isActive
                     ? 'bg-blue-50 text-blue-600'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <item.icon className="w-5 h-5" />
-                {sidebarOpen && (
+                <item.icon className="w-5 h-5 flex-shrink-0" />
+                {(sidebarOpen || window.innerWidth >= 1024) && (
                   <span className="font-medium">{item.name}</span>
                 )}
               </Link>
@@ -117,9 +146,9 @@ export default function DashboardLayout({
       </aside>
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="bg-white border-b border-gray-200 px-6 py-4">
+        <header className="bg-white border-b border-gray-200 px-4 lg:px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4 flex-1">
+            <div className="flex items-center gap-2 lg:gap-4 flex-1">
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
                 className="p-2 hover:bg-gray-100 rounded-lg"
@@ -127,46 +156,46 @@ export default function DashboardLayout({
                 <Menu className="w-5 h-5 text-gray-600" />
               </button>
 
-              <div className="relative flex-1 max-w-xl">
+              <div className="relative flex-1 max-w-xl hidden sm:block">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
                   type="text"
                   placeholder="Search or type command..."
                   className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <kbd className="absolute right-3 top-1/2 transform -translate-y-1/2 px-2 py-1 text-xs font-semibold text-gray-600 bg-gray-100 border border-gray-200 rounded">
+                <kbd className="absolute right-3 top-1/2 transform -translate-y-1/2 px-2 py-1 text-xs font-semibold text-gray-600 bg-gray-100 border border-gray-200 rounded hidden lg:block">
                   ⌘K
                 </kbd>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-gray-100 rounded-lg">
+            <div className="flex items-center gap-2 lg:gap-4">
+              <button className="p-2 hover:bg-gray-100 rounded-lg hidden sm:block">
                 <Moon className="w-5 h-5 text-gray-600" />
               </button>
 
-              <button className="p-2 hover:bg-gray-100 rounded-lg relative">
+              <button className="p-2 hover:bg-gray-100 rounded-lg relative hidden sm:block">
                 <Bell className="w-5 h-5 text-gray-600" />
                 <span className="absolute top-1 right-1 w-2 h-2 bg-orange-500 rounded-full"></span>
               </button>
 
-              <div className="relative pl-4 border-l border-gray-200" ref={userMenuRef}>
+              <div className="relative pl-2 lg:pl-4 border-l border-gray-200" ref={userMenuRef}>
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  className="flex items-center gap-3 hover:bg-gray-50 rounded-lg p-2 transition-colors"
+                  className="flex items-center gap-2 lg:gap-3 hover:bg-gray-50 rounded-lg p-2 transition-colors"
                 >
                   {session?.user?.image ? (
                     <img
                       src={session.user.image}
                       alt={session.user.name || 'User'}
-                      className="w-9 h-9 rounded-full"
+                      className="w-8 h-8 lg:w-9 lg:h-9 rounded-full"
                     />
                   ) : (
-                    <div className="w-9 h-9 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
+                    <div className="w-8 h-8 lg:w-9 lg:h-9 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
                       {session?.user?.name?.charAt(0) || 'U'}
                     </div>
                   )}
-                  <div className="text-sm text-left">
+                  <div className="text-sm text-left hidden sm:block">
                     <div className="font-semibold text-gray-900">
                       {session?.user?.name || 'User'}
                     </div>
@@ -177,11 +206,22 @@ export default function DashboardLayout({
                       {(session?.user as any)?.role || 'user'}
                     </div>
                   </div>
-                  <ChevronDown className="w-4 h-4 text-gray-600" />
+                  <ChevronDown className="w-4 h-4 text-gray-600 hidden sm:block" />
                 </button>
 
                 {userMenuOpen && (
                   <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                    <div className="px-4 py-2 border-b border-gray-100 sm:hidden">
+                      <div className="font-semibold text-gray-900 text-sm">
+                        {session?.user?.name || 'User'}
+                      </div>
+                      <div className="text-gray-500 text-xs">
+                        {session?.user?.email}
+                      </div>
+                      <div className="text-blue-600 text-xs font-medium capitalize">
+                        {(session?.user as any)?.role || 'user'}
+                      </div>
+                    </div>
                     <button
                       onClick={() => setUserMenuOpen(false)}
                       className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -204,7 +244,7 @@ export default function DashboardLayout({
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto p-6">{children}</main>
+        <main className="flex-1 overflow-auto p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );
