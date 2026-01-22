@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { userService } from '@/lib/user-service';
+import { requireRole } from '@/lib/auth-utils';
 
 // POST /api/users/[id]/suspend - Admin: Suspend user account
 export async function POST(
@@ -8,11 +9,8 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Require manager role or higher
+    const { session } = await requireRole('manager');
 
     // Suspend user
     const user = await userService.suspendUser(params.id);
@@ -29,6 +27,9 @@ export async function POST(
     });
   } catch (error: any) {
     console.error('Error suspending user:', error);
+    if (error.message === 'Unauthorized' || error.message === 'Insufficient permissions') {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     return NextResponse.json(
       { error: error.message || 'Failed to suspend user' },
       { status: 500 }

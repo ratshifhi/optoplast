@@ -35,9 +35,14 @@ export function canCreateRole(userRole: UserRole, targetRole: UserRole): boolean
     return true; // Admin can create any role
   }
   if (userRole === 'manager') {
-    return targetRole === 'user'; // Manager can only create normal users
+    return true; // Manager can create any role (admin, manager, user)
   }
   return false; // Normal users can't create users
+}
+
+// Check if user can edit other users (including role changes)
+export function canEditUsers(userRole: UserRole): boolean {
+  return hasRole(userRole, 'manager');
 }
 
 // Get user role from session

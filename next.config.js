@@ -12,7 +12,7 @@ const nextConfig = {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || 'https://demo.emmanuelshekinah.co.za',
   },
   webpack: (config, { isServer, webpack }) => {
-    // Fix for undici module parse error
+    // Fix for undici module parse error and Firebase Storage compatibility
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -23,13 +23,25 @@ const nextConfig = {
         undici: false,
       };
       
-      // Completely ignore undici on client side
+      // Ignore problematic modules on client side
       config.plugins.push(
         new webpack.IgnorePlugin({
           resourceRegExp: /^undici$/,
+        }),
+        new webpack.IgnorePlugin({
+          resourceRegExp: /^@firebase\/storage$/,
+        }),
+        new webpack.IgnorePlugin({
+          resourceRegExp: /^firebase\/storage$/,
         })
       );
     }
+    
+    // Add module rules to handle problematic files
+    config.module.rules.push({
+      test: /node_modules\/undici\/.*\.js$/,
+      use: 'null-loader',
+    });
     
     return config;
   },

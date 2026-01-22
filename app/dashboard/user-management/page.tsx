@@ -205,13 +205,6 @@ export default function UserManagementPage() {
     setLoading(true);
     setError('');
 
-    // Check if user can create this role (for role changes)
-    if (formData.role !== editingUser.role && !canCreateRole(currentUserRole, formData.role)) {
-      setError('You do not have permission to assign this role');
-      setLoading(false);
-      return;
-    }
-
     try {
       const updateData = {
         name: formData.name,

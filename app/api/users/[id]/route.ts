@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { userService } from '@/lib/user-service';
 import { emailService } from '@/lib/email-service';
+import { requireRole, getUserRole, canEditUsers } from '@/lib/auth-utils';
 
 // GET /api/users/[id] - Get user by ID
 export async function GET(
@@ -9,11 +10,8 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Require manager role or higher
+    const { session } = await requireRole('manager');
 
     const user = await userService.getById(params.id);
     
@@ -35,8 +33,11 @@ export async function GET(
     };
 
     return NextResponse.json(sanitizedUser);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching user:', error);
+    if (error.message === 'Unauthorized' || error.message === 'Insufficient permissions') {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     return NextResponse.json(
       { error: 'Failed to fetch user' },
       { status: 500 }
@@ -50,14 +51,19 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Require manager role or higher
+    const { session, userRole } = await requireRole('manager');
 
     const body = await request.json();
     const { name, role, status } = body;
+
+    // Check if user can edit users (managers and admins can)
+    if (!canEditUsers(userRole)) {
+      return NextResponse.json(
+        { error: 'You do not have permission to edit users' },
+        { status: 403 }
+      );
+    }
 
     const user = await userService.update(params.id, {
       name,
@@ -79,6 +85,9 @@ export async function PUT(
     return NextResponse.json(sanitizedUser);
   } catch (error: any) {
     console.error('Error updating user:', error);
+    if (error.message === 'Unauthorized' || error.message === 'Insufficient permissions') {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     return NextResponse.json(
       { error: error.message || 'Failed to update user' },
       { status: 500 }
@@ -92,10 +101,15 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getServerSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Require manager role or higher
+    const { session, userRole } = await requireRole('manager');
+
+    // Check if user can edit users (managers and admins can)
+    if (!canEditUsers(userRole)) {
+      return NextResponse.json(
+        { error: 'You do not have permission to delete users' },
+        { status: 403 }
+      );
     }
 
     await userService.delete(params.id);
@@ -103,6 +117,9 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Error deleting user:', error);
+    if (error.message === 'Unauthorized' || error.message === 'Insufficient permissions') {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     return NextResponse.json(
       { error: error.message || 'Failed to delete user' },
       { status: 500 }
