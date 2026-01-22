@@ -16,6 +16,7 @@ import {
 } from '../../../lib/data-service';
 import { Input } from '@/components/ui/input';
 import { getUserRole, canManageUsers } from '@/lib/auth-utils';
+import StorageService from '@/lib/storage-service';
 
 const TIME_SLOTS = Array.from({ length: 24 }, (_, i) => {
   const hour = i.toString().padStart(2, '0');
@@ -344,6 +345,7 @@ export default function FormSubmission() {
     };
     
     setForm(newForm);
+    setImagePreview(null);
     setErrors({});
     setModalOpen(true);
   }
@@ -409,6 +411,7 @@ export default function FormSubmission() {
     setModalMode('view');
     setSelectedId(id);
     setForm(ensureAllTimeSlots({ ...s }));
+    setImagePreview(s.pictureUrl || null);
     setErrors({});
     setModalOpen(true);
   }
@@ -419,12 +422,14 @@ export default function FormSubmission() {
     setModalMode('edit');
     setSelectedId(id);
     setForm(filterOnlyDataTimeSlots({ ...s }));
+    setImagePreview(s.pictureUrl || null);
     setErrors({});
     setModalOpen(true);
   }
 
   function closeModal() {
     setModalOpen(false);
+    setImagePreview(null);
   }
 
   function validate(current: CreateFormSubmissionData) {
@@ -542,16 +547,54 @@ export default function FormSubmission() {
     return timeSlot > currentTime;
   };
 
-  // Handle image upload (disabled - no functionality)
+  // Handle image upload
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    // Picture upload functionality disabled
-    console.log('Picture upload is currently disabled');
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setLoading(true);
+      
+      // Create a temporary ID for new submissions
+      const tempId = selectedId || `temp_${Date.now()}`;
+      
+      // Upload as base64
+      const base64URL = await StorageService.uploadFormPicture(file, tempId);
+      
+      // Update form with the new image URL
+      setForm(prev => ({ ...prev, pictureUrl: base64URL }));
+      
+      // Set preview
+      setImagePreview(base64URL);
+      
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      alert(error.message || 'Failed to upload image. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Handle image removal (disabled - no functionality)
+  // Handle image removal
   const handleImageRemove = async () => {
-    // Picture removal functionality disabled
-    console.log('Picture removal is currently disabled');
+    if (!form.pictureUrl) return;
+
+    try {
+      setLoading(true);
+      
+      // Delete from Firebase Storage
+      await StorageService.deleteFormPicture(form.pictureUrl);
+      
+      // Update form
+      setForm(prev => ({ ...prev, pictureUrl: '' }));
+      setImagePreview(null);
+      
+    } catch (error) {
+      console.error('Error removing image:', error);
+      alert('Failed to remove image. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   function updateTimeSlot(index: number, field: keyof TimeSlot, value: string) {
@@ -1069,40 +1112,64 @@ export default function FormSubmission() {
             <SectionTitle title="PRODUCTION PICTURE" subtitle="Upload a photo of the production (optional)" />
             
             <div className="space-y-4">
-              <div className="flex items-center justify-center w-full">
-                <label
-                  htmlFor="picture-upload"
-                  className="flex flex-col items-center justify-center w-full h-64 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 opacity-50 cursor-not-allowed"
-                >
-                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                    <svg
-                      className="w-10 h-10 mb-3 text-gray-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                      />
-                    </svg>
-                    <p className="mb-2 text-sm text-gray-600">
-                      <span className="font-semibold">Picture upload disabled</span>
-                    </p>
-                    <p className="text-xs text-gray-500">Feature temporarily unavailable</p>
-                  </div>
-                  <input
-                    id="picture-upload"
-                    type="file"
-                    className="hidden"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    disabled={true}
+              {form.pictureUrl || imagePreview ? (
+                <div className="relative">
+                  <img
+                    src={imagePreview || form.pictureUrl}
+                    alt="Production"
+                    className="w-full h-64 object-cover rounded-lg border border-gray-300"
                   />
-                </label>
-              </div>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={handleImageRemove}
+                      className="absolute top-2 right-2 p-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors"
+                      disabled={loading}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center justify-center w-full">
+                  <label
+                    htmlFor="picture-upload"
+                    className={`flex flex-col items-center justify-center w-full h-64 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors ${
+                      isReadOnly || loading ? 'opacity-50 cursor-not-allowed' : ''
+                    }`}
+                  >
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                      <svg
+                        className="w-10 h-10 mb-3 text-gray-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                        />
+                      </svg>
+                      <p className="mb-2 text-sm text-gray-600">
+                        <span className="font-semibold">
+                          {loading ? 'Uploading...' : 'Click to upload'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-gray-500">PNG, JPG, GIF up to 2MB</p>
+                    </div>
+                    <input
+                      id="picture-upload"
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      disabled={isReadOnly || loading}
+                    />
+                  </label>
+                </div>
+              )}
             </div>
           </div>
 
