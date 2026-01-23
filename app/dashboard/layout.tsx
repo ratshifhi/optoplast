@@ -18,6 +18,16 @@ import {
   ChevronDown,
   LogOut,
   User,
+  ClipboardCheck,
+  Recycle,
+  Package,
+  ClipboardList,
+  UserCheck,
+  Scale,
+  Sparkles,
+  Car,
+  Brush,
+  Droplets,
 } from 'lucide-react';
 
 const navigation = [
@@ -27,6 +37,16 @@ const navigation = [
   { name: 'User Management', href: '/dashboard/user-management', icon: UserCog, roles: ['admin', 'manager'] },
   // { name: 'Consultation', href: '/dashboard/consultation', icon: Stethoscope },
   { name: 'Form submission', href: '/dashboard/form-submission', icon: FileText, roles: ['admin', 'manager', 'user'] },
+  { name: 'Supplier Inspection', href: '/dashboard/supplier-inspection', icon: ClipboardCheck, roles: ['admin', 'manager', 'user'] },
+  { name: 'Waste Removal', href: '/dashboard/waste-removal', icon: Recycle, roles: ['admin', 'manager', 'user'] },
+  { name: 'Cork Received', href: '/dashboard/cork-received', icon: Package, roles: ['admin', 'manager', 'user'] },
+  { name: 'Daily Logging', href: '/dashboard/daily-logging', icon: ClipboardList, roles: ['admin', 'manager', 'user'] },
+  { name: 'Overall Register', href: '/dashboard/overall-register', icon: UserCheck, roles: ['admin', 'manager', 'user'] },
+  { name: 'Klipdrift Register', href: '/dashboard/klipdrift-register', icon: Scale, roles: ['admin', 'manager', 'user'] },
+  { name: 'Container Cleaning', href: '/dashboard/container-cleaning', icon: Sparkles, roles: ['admin', 'manager', 'user'] },
+  { name: 'Vehicle Inspection', href: '/dashboard/vehicle-inspection', icon: Car, roles: ['admin', 'manager', 'user'] },
+  { name: 'Cleaning Record', href: '/dashboard/cleaning-record', icon: Brush, roles: ['admin', 'manager', 'user'] },
+  { name: 'Oil & Water Trap', href: '/dashboard/oil-water-trap', icon: Droplets, roles: ['admin', 'manager', 'user'] },
   { name: 'Reports', href: '/dashboard/reports', icon: LayoutDashboard, roles: ['admin', 'manager'] },
 ];
 
