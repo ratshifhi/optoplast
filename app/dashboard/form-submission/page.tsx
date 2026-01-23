@@ -470,18 +470,18 @@ export default function FormSubmission() {
       console.log('Starting save operation...');
 
       if (modalMode === 'create') {
-        console.log('Creating new submission...');
+        console.log('Creating new production sheet...');
         const record = await formSubmissionService.create(form);
-        console.log('Submission created successfully:', record);
+        console.log('Production sheet created successfully:', record);
         setSubmissions((prev) => [record, ...prev]);
         setModalOpen(false);
         return;
       }
 
       if (modalMode === 'edit' && selectedId) {
-        console.log('Updating existing submission:', selectedId);
+        console.log('Updating existing production sheet:', selectedId);
         const updated = await formSubmissionService.update(selectedId, form);
-        console.log('Submission updated successfully:', updated);
+        console.log('Production sheet updated successfully:', updated);
         setSubmissions((prev) =>
           prev.map((s) => (s.id === selectedId ? updated : s))
         );
@@ -494,7 +494,7 @@ export default function FormSubmission() {
       } else if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError('Failed to save submission');
+        setError('Failed to save production sheet');
       }
     } finally {
       setLoading(false);
@@ -505,7 +505,7 @@ export default function FormSubmission() {
     const s = submissions.find((x) => x.id === id);
     if (!s) return;
 
-    const yes = window.confirm(`Delete form submission for machine "${s.machineNumber}"? This cannot be undone.`);
+    const yes = window.confirm(`Delete machine production sheet for machine "${s.machineNumber}"? This cannot be undone.`);
     if (!yes) return;
 
     try {
@@ -519,8 +519,8 @@ export default function FormSubmission() {
         setModalOpen(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete submission');
-      console.error('Error deleting submission:', err);
+      setError(err instanceof Error ? err.message : 'Failed to delete production sheet');
+      console.error('Error deleting production sheet:', err);
     } finally {
       setLoading(false);
     }
@@ -555,7 +555,7 @@ export default function FormSubmission() {
     try {
       setLoading(true);
       
-      // Create a temporary ID for new submissions
+      // Create a temporary ID for new production sheets
       const tempId = selectedId || `temp_${Date.now()}`;
       
       // Upload as base64
@@ -646,13 +646,13 @@ export default function FormSubmission() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Form Submission</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Machine Production Sheet</h1>
         <button
           onClick={openCreate}
           className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors w-full sm:w-auto"
         >
           <Plus className="w-5 h-5" />
-          <span className="sm:inline">New Submission</span>
+          <span className="sm:inline">New Sheet</span>
         </button>
       </div>
 
@@ -685,7 +685,7 @@ export default function FormSubmission() {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
               <TextInput
                 type="text"
-                placeholder="Search submissions..."
+                placeholder="Search production sheets..."
                 value={query}
                 onChange={(v) => setQuery(v)}
                 className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-64"
@@ -716,7 +716,7 @@ export default function FormSubmission() {
         {loading ? (
           <div className="text-center py-12 text-gray-500">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-            <p>Loading submissions...</p>
+            <p>Loading production sheets...</p>
           </div>
         ) : (
         <>
@@ -807,7 +807,7 @@ export default function FormSubmission() {
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="text-center py-12 text-gray-500">
-                      {query || statusFilter !== 'all' ? 'No submissions found. Try changing your search or filters.' : 'No submissions yet. Create your first submission!'}
+                      {query || statusFilter !== 'all' ? 'No production sheets found. Try changing your search or filters.' : 'No production sheets yet. Create your first sheet!'}
                     </td>
                   </tr>
                 ) : null}
@@ -888,7 +888,7 @@ export default function FormSubmission() {
 
             {filtered.length === 0 && (
               <div className="text-center py-12 text-gray-500">
-                <p>{query || statusFilter !== 'all' ? 'No submissions found. Try changing your search or filters.' : 'No submissions yet. Create your first submission!'}</p>
+                <p>{query || statusFilter !== 'all' ? 'No production sheets found. Try changing your search or filters.' : 'No production sheets yet. Create your first sheet!'}</p>
               </div>
             )}
           </div>
@@ -900,11 +900,11 @@ export default function FormSubmission() {
       <ModalShell
         open={modalOpen}
         title={
-          modalMode === 'create' ? 'New Form Submission' : modalMode === 'edit' ? 'Edit Form Submission' : 'Form Submission Details'
+          modalMode === 'create' ? 'New Machine Production Sheet' : modalMode === 'edit' ? 'Edit Machine Production Sheet' : 'Machine Production Sheet Details'
         }
         subtitle={
           modalMode === 'view'
-            ? 'View submission details (read-only)'
+            ? 'View production sheet details (read-only)'
             : 'Fill in the machine production sheet'
         }
         onClose={closeModal}

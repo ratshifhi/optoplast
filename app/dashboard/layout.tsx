@@ -28,6 +28,7 @@ import {
   Car,
   Brush,
   Droplets,
+  Truck,
 } from 'lucide-react';
 
 const navigation = [
@@ -36,7 +37,7 @@ const navigation = [
   // { name: 'Patients', href: '/dashboard/patients', icon: Users },
   { name: 'User Management', href: '/dashboard/user-management', icon: UserCog, roles: ['admin', 'manager'] },
   // { name: 'Consultation', href: '/dashboard/consultation', icon: Stethoscope },
-  { name: 'Form submission', href: '/dashboard/form-submission', icon: FileText, roles: ['admin', 'manager', 'user'] },
+  { name: 'Machine Production Sheet', href: '/dashboard/form-submission', icon: FileText, roles: ['admin', 'manager', 'user'] },
   { name: 'Supplier Inspection', href: '/dashboard/supplier-inspection', icon: ClipboardCheck, roles: ['admin', 'manager', 'user'] },
   { name: 'Waste Removal', href: '/dashboard/waste-removal', icon: Recycle, roles: ['admin', 'manager', 'user'] },
   { name: 'Cork Received', href: '/dashboard/cork-received', icon: Package, roles: ['admin', 'manager', 'user'] },
@@ -47,6 +48,7 @@ const navigation = [
   { name: 'Vehicle Inspection', href: '/dashboard/vehicle-inspection', icon: Car, roles: ['admin', 'manager', 'user'] },
   { name: 'Cleaning Record', href: '/dashboard/cleaning-record', icon: Brush, roles: ['admin', 'manager', 'user'] },
   { name: 'Oil & Water Trap', href: '/dashboard/oil-water-trap', icon: Droplets, roles: ['admin', 'manager', 'user'] },
+  { name: 'Delivery Notes', href: '/dashboard/delivery-notes', icon: Truck, roles: ['admin', 'manager', 'user'] },
   { name: 'Reports', href: '/dashboard/reports', icon: LayoutDashboard, roles: ['admin', 'manager'] },
 ];
 
