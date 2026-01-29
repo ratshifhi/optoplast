@@ -23,6 +23,7 @@ export type ContainerCleaningSheet = {
   byGHector: string; // By: G Hector
   checkedBy: string;
   checkedDate: string;
+  email?: string; // Email field for PDF reports
   entries: ContainerCleaningEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

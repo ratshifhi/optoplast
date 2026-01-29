@@ -305,24 +305,53 @@ export default function SupplierInspection() {
       setError(null);
       console.log('Starting save operation...');
 
+      let savedRecord: SupplierInspection;
+
       if (modalMode === 'create') {
         console.log('Creating new supplier inspection...');
-        const record = await supplierInspectionService.create(form);
-        console.log('Supplier inspection created successfully:', record);
-        setInspections((prev) => [record, ...prev]);
-        setModalOpen(false);
+        savedRecord = await supplierInspectionService.create(form);
+        console.log('Supplier inspection created successfully:', savedRecord);
+        setInspections((prev) => [savedRecord, ...prev]);
+      } else if (modalMode === 'edit' && selectedId) {
+        console.log('Updating existing supplier inspection:', selectedId);
+        savedRecord = await supplierInspectionService.update(selectedId, form);
+        console.log('Supplier inspection updated successfully:', savedRecord);
+        setInspections((prev) =>
+          prev.map((s) => (s.id === selectedId ? savedRecord : s))
+        );
+      } else {
         return;
       }
 
-      if (modalMode === 'edit' && selectedId) {
-        console.log('Updating existing supplier inspection:', selectedId);
-        const updated = await supplierInspectionService.update(selectedId, form);
-        console.log('Supplier inspection updated successfully:', updated);
-        setInspections((prev) =>
-          prev.map((s) => (s.id === selectedId ? updated : s))
-        );
-        setModalOpen(false);
+      // Generate and send PDF if email is provided
+      if (form.email && form.email.trim()) {
+        try {
+          console.log('Sending PDF email via API:', form.email);
+          const response = await fetch('/api/send-pdf-email', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: form.email.trim(),
+              formType: 'supplier-inspection',
+              formData: savedRecord,
+              formTitle: 'Supplier Inspection'
+            }),
+          });
+
+          if (response.ok) {
+            console.log('PDF email sent successfully');
+          } else {
+            console.error('Failed to send PDF email');
+          }
+        } catch (emailError) {
+          console.error('Error sending PDF email:', emailError);
+          // Don't fail the save operation if email fails
+        }
       }
+
+      setModalOpen(false);
     } catch (err: any) {
       console.error('Error in onSave:', err);
       if (err?.code === 'STORAGE_UNAVAILABLE') {
@@ -807,6 +836,23 @@ export default function SupplierInspection() {
                     Defaults to: {session?.user?.name || 'K. Valentyn'}
                   </p>
                 )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 mt-4">
+              <div>
+                <FieldLabel>EMAIL FOR PDF REPORT (Optional)</FieldLabel>
+                <TextInput
+                  value={form.email || ''}
+                  onChange={(v) => setForm((s) => ({ ...s, email: v }))}
+                  placeholder="Enter email to receive PDF report"
+                  type="email"
+                  disabled={isReadOnly}
+                  error={errors.email}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  PDF report will be automatically sent to this email when form is saved
+                </p>
               </div>
             </div>
           </div>

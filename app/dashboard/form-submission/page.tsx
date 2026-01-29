@@ -469,24 +469,53 @@ export default function FormSubmission() {
       setError(null);
       console.log('Starting save operation...');
 
+      let savedRecord: FormSubmission;
+
       if (modalMode === 'create') {
         console.log('Creating new production sheet...');
-        const record = await formSubmissionService.create(form);
-        console.log('Production sheet created successfully:', record);
-        setSubmissions((prev) => [record, ...prev]);
-        setModalOpen(false);
+        savedRecord = await formSubmissionService.create(form);
+        console.log('Production sheet created successfully:', savedRecord);
+        setSubmissions((prev) => [savedRecord, ...prev]);
+      } else if (modalMode === 'edit' && selectedId) {
+        console.log('Updating existing production sheet:', selectedId);
+        savedRecord = await formSubmissionService.update(selectedId, form);
+        console.log('Production sheet updated successfully:', savedRecord);
+        setSubmissions((prev) =>
+          prev.map((s) => (s.id === selectedId ? savedRecord : s))
+        );
+      } else {
         return;
       }
 
-      if (modalMode === 'edit' && selectedId) {
-        console.log('Updating existing production sheet:', selectedId);
-        const updated = await formSubmissionService.update(selectedId, form);
-        console.log('Production sheet updated successfully:', updated);
-        setSubmissions((prev) =>
-          prev.map((s) => (s.id === selectedId ? updated : s))
-        );
-        setModalOpen(false);
+      // Generate and send PDF if email is provided
+      if (form.email && form.email.trim()) {
+        try {
+          console.log('Sending PDF email via API:', form.email);
+          const response = await fetch('/api/send-pdf-email', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: form.email.trim(),
+              formType: 'machine-production',
+              formData: savedRecord,
+              formTitle: 'Machine Production Sheet'
+            }),
+          });
+
+          if (response.ok) {
+            console.log('PDF email sent successfully');
+          } else {
+            console.error('Failed to send PDF email');
+          }
+        } catch (emailError) {
+          console.error('Error sending PDF email:', emailError);
+          // Don't fail the save operation if email fails
+        }
       }
+
+      setModalOpen(false);
     } catch (err: any) {
       console.error('Error in onSave:', err);
       if (err?.code === 'STORAGE_UNAVAILABLE') {
@@ -1103,6 +1132,23 @@ export default function FormSubmission() {
                   className="bg-gray-50"
                 />
                 <p className="text-xs text-gray-500 mt-1">Current logged-in user</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <div>
+                <FieldLabel>EMAIL FOR PDF REPORT (Optional)</FieldLabel>
+                <TextInput
+                  value={form.email || ''}
+                  onChange={(v) => setForm((s) => ({ ...s, email: v }))}
+                  placeholder="Enter email to receive PDF report"
+                  type="email"
+                  disabled={isReadOnly}
+                  error={errors.email}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  PDF report will be automatically sent to this email when form is saved
+                </p>
               </div>
             </div>
           </div>

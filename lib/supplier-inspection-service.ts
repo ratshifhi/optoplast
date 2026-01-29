@@ -21,6 +21,7 @@ export type SupplierInspection = {
   revision: string; // REV. 3
   date: string;
   inspectedBy: string; // By: K. Valentyn
+  email?: string; // Email field for PDF reports
   entries: SupplierInspectionEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

@@ -281,6 +281,103 @@ If you have any questions, please contact your administrator.
       console.log('Email sending failed, but user activation will continue');
     }
   }
+  // Send form PDF email
+  static async sendFormPDFEmail(
+    to: string, 
+    formTitle: string, 
+    pdfBuffer: Uint8Array, 
+    fileName: string,
+    formData?: any
+  ): Promise<void> {
+    try {
+      console.log('Attempting to send form PDF email to:', to);
+      
+      const mailOptions = {
+        from: process.env.SMTP_FROM || process.env.SMTP_USER,
+        to,
+        subject: `${formTitle} - OPTOPLAST CC`,
+        html: `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+                .content { background-color: #f9fafb; padding: 30px; border-radius: 0 0 8px 8px; }
+                .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+                .form-details { background-color: #e5e7eb; padding: 15px; border-radius: 4px; margin: 20px 0; }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1>OPTOPLAST CC</h1>
+                  <p>Production Management System</p>
+                </div>
+                <div class="content">
+                  <h2>${formTitle}</h2>
+                  <p>Please find attached the ${formTitle.toLowerCase()} PDF report.</p>
+                  
+                  ${formData ? `
+                  <div class="form-details">
+                    <h3>Form Details:</h3>
+                    <p><strong>Date:</strong> ${formData.date || 'N/A'}</p>
+                    ${formData.machineNumber ? `<p><strong>Machine:</strong> ${formData.machineNumber}</p>` : ''}
+                    ${formData.customerName ? `<p><strong>Customer:</strong> ${formData.customerName}</p>` : ''}
+                    ${formData.deliveryNoteNumber ? `<p><strong>Delivery Note:</strong> ${formData.deliveryNoteNumber}</p>` : ''}
+                  </div>
+                  ` : ''}
+                  
+                  <p>This email was automatically generated when the form was saved.</p>
+                  
+                  <p>If you have any questions about this report, please contact the production team.</p>
+                </div>
+                <div class="footer">
+                  <p>&copy; ${new Date().getFullYear()} OPTOPLAST CC. All rights reserved.</p>
+                </div>
+              </div>
+            </body>
+          </html>
+        `,
+        text: `
+${formTitle} - OPTOPLAST CC
+
+Please find attached the ${formTitle.toLowerCase()} PDF report.
+
+${formData ? `
+Form Details:
+Date: ${formData.date || 'N/A'}
+${formData.machineNumber ? `Machine: ${formData.machineNumber}` : ''}
+${formData.customerName ? `Customer: ${formData.customerName}` : ''}
+${formData.deliveryNoteNumber ? `Delivery Note: ${formData.deliveryNoteNumber}` : ''}
+` : ''}
+
+This email was automatically generated when the form was saved.
+
+If you have any questions about this report, please contact the production team.
+
+© ${new Date().getFullYear()} OPTOPLAST CC. All rights reserved.
+        `,
+        attachments: [
+          {
+            filename: fileName,
+            content: Buffer.from(pdfBuffer),
+            contentType: 'application/pdf'
+          }
+        ]
+      };
+
+      const transporter = this.getTransporter();
+      await transporter.sendMail(mailOptions);
+      
+      console.log('Form PDF email sent successfully to:', to);
+    } catch (error) {
+      console.error('Error sending form PDF email:', error);
+      // Don't throw error - just log it so the form save can still succeed
+      console.log('Email sending failed, but form save will continue');
+    }
+  }
 }
 
 export const emailService = EmailService;

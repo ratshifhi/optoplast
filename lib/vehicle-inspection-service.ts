@@ -28,6 +28,7 @@ export type VehicleInspectionSheet = {
   completedDate: string;
   washCompletedBy: string;
   washCompletedDate: string;
+  email?: string; // Email field for PDF reports
   entries: VehicleInspectionEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

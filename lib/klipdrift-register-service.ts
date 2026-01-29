@@ -16,6 +16,7 @@ export type KlipdriftRegisterSheet = {
   revision: string; // Rev.0
   date: string; // Date: 24/11/2025
   byKValentyn: string; // By: K. Valentyn
+  email?: string; // Email field for PDF reports
   entries: KlipdriftRegisterEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

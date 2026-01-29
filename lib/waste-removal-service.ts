@@ -16,6 +16,7 @@ export type WasteRemovalRegister = {
   revision: string; // REV. 01
   date: string;
   registeredBy: string; // By: K. Valentyn
+  email?: string; // Email field for PDF reports
   entries: WasteRemovalEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

@@ -31,6 +31,7 @@ export type CleaningRecord = {
   date: string; // DATE: 2026
   dateValue: string; // 10/1/2025
   byKValentyn: string; // By: K.Valentyn
+  email?: string; // Email field for PDF reports
   entries: CleaningRecordEntry[];
   cleanerName: string;
   cleanerInitial: string;

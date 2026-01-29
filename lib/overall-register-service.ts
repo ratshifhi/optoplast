@@ -15,6 +15,7 @@ export type OverallRegisterSheet = {
   revision: string; // REV. 02
   date: string; // DATE 06/10/25
   byNPatience: string; // By: N.Patience
+  email?: string; // Email field for PDF reports
   entries: OverallRegisterEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

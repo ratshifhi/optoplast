@@ -56,6 +56,9 @@ export type DeliveryNote = {
   notes: string;
   internalNotes: string;
   
+  // Email for PDF reports (separate from customerEmail)
+  email?: string; // Email field for PDF reports
+  
   status: 'Active' | 'Inactive';
   createdAt: string;
   updatedAt: string;

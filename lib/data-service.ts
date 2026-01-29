@@ -24,6 +24,7 @@ export type FormSubmission = {
   employeeNumber: string; // New field: Employee number
   signature: string; // New field: Signature (base64 or URL)
   pictureUrl?: string; // New field: Uploaded picture URL
+  email?: string; // Email field for PDF reports
   timeSlots: TimeSlot[];
   status: 'Active' | 'Inactive';
   createdAt: string;

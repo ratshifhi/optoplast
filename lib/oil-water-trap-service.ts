@@ -40,6 +40,7 @@ export type OilWaterTrapCheck = {
   revision: string; // Rev 0
   date: string; // Date field
   month: string; // Current month/year
+  email?: string; // Email field for PDF reports
   entries: OilWaterTrapEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

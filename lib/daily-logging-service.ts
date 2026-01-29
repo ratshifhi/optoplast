@@ -21,6 +21,7 @@ export type DailyLoggingSheet = {
   date: string; // DATE 27/03/23
   month: string; // FOR MONTH (MM/YY)
   byGHector: string; // BY: G Hector
+  email?: string; // Email field for PDF reports
   entries: DailyLoggingEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;

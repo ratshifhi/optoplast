@@ -19,6 +19,7 @@ export type CorkReceivedSheet = {
   revision: string; // REV. 02
   date: string;
   receivedBy: string; // By: G. Toerien
+  email?: string; // Email field for PDF reports
   entries: CorkReceivedEntry[];
   status: 'Active' | 'Inactive';
   createdAt: string;
