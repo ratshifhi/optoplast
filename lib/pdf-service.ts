@@ -96,7 +96,7 @@ export class PDFService {
     yPos += 15;
 
     // Inspection items table
-    if (data.entries && data.entri{
+    if (data.entries && data.entries.length > 0) {
       const tableData = data.entries.map((entry: any) => [
         entry.item || '',
         entry.specification || '',
@@ -115,7 +115,7 @@ export class PDFService {
     }
 
     this.addFooter(doc);
-    return new Uint8Arut('arraybuffer') as ArrayBuffer);
+    return new Uint8Array(doc.output('arraybuffer') as ArrayBuffer);
   }
 
   // Delivery Note PDF
@@ -141,24 +141,17 @@ export class PDFService {
         item.productName || '',
         item.quantity || '0',
         item.unit || '',
-        `R${item.unitPrice?.toFixed(2) || '0.00'}`,
-        `R${item.totalPrice?.toFixed(2) || '0.00'}`
+        item.batchNumber || '',
+        item.expiryDate || ''
       ]);
 
       doc.autoTable({
-        head: [['Code', 'Product', 'Qty', 'Unit', 'Unit Price', 'Total']],
+        head: [['Code', 'Product', 'Qty', 'Unit', 'Batch #', 'Expiry']],
         body: tableData,
         startY: yPos,
         styles: { fontSize: 8 },
         headStyles: { fillColor: [66, 139, 202] }
       });
-
-      // Totals
-      const finalY = (doc as any).lastAutoTable.finalY + 10;
-      doc.text(`Subtotal: R${data.subtotal?.toFixed(2) || '0.00'}`, 140, finalY);
-      doc.text(`VAT (15%): R${data.taxAmount?.toFixed(2) || '0.00'}`, 140, finalY + 10);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`Total: R${data.totalAmount?.toFixed(2) || '0.00'}`, 140, finalY + 20);
     }
 
     this.addFooter(doc);
@@ -245,7 +238,7 @@ doc.text(`Completed By: ${data.completedBy || 'N/A'}`, 20, yPos);
   }
 
   // Oil & Water Trap PDF
-rTrapPDF(data: any): Uint8Array {
+  static generateOilWaterTrapPDF(data: any): Uint8Array {
     const doc = new jsPDF();
     let yPos = this.addHeader(doc, 'Oil & Water Trap Check', data.formNumber);
 
@@ -259,7 +252,7 @@ rTrapPDF(data: any): Uint8Array {
     if (data.entries && data.entries.length > 0) {
       const tableData = data.entries.map((entry: any) => {
         const row = [entry.dayOfWeek || ''];
-        /d day columns (1-27)
+        // Add day columns (1-27)
         for (let i = 1; i <= 27; i++) {
           row.push(entry[`day${i}`] || '');
         }
@@ -294,7 +287,7 @@ rTrapPDF(data: any): Uint8Array {
       case 'supplier-inspection':
         return this.generateSupplierInspectionPDF(data);
       case 'delivery-note':
-        return this.generateyNotePDF(data);
+        return this.generateDeliveryNotePDF(data);
       case 'vehicle-inspection':
         return this.generateVehicleInspectionPDF(data);
       case 'oil-water-trap':
@@ -304,7 +297,7 @@ rTrapPDF(data: any): Uint8Array {
       case 'cork-received':
         return this.generateGenericFormPDF(data, 'Cork Received Register', data.formNumber);
       case 'daily-logging':
-        return this.generateGeneng Sheet', data.formNumber);
+        return this.generateGenericFormPDF(data, 'Daily Logging Sheet', data.formNumber);
       case 'overall-register':
         return this.generateGenericFormPDF(data, 'Overall Register', data.formNumber);
       case 'klipdrift-register':
@@ -312,7 +305,7 @@ rTrapPDF(data: any): Uint8Array {
       case 'container-cleaning':
         return this.generateGenericFormPDF(data, 'Container Cleaning Register', data.formNumber);
       case 'cleaning-record':
-     );
+        return this.generateGenericFormPDF(data, 'Cleaning Record', data.formNumber);
       default:
         return this.generateGenericFormPDF(data, 'Form Report', data.formNumber);
     }

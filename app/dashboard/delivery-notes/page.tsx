@@ -40,9 +40,6 @@ const EMPTY_FORM: CreateDeliveryNoteData = {
   vehicleNumber: '',
   deliveryMethod: 'Standard Delivery',
   items: [],
-  subtotal: 0,
-  taxAmount: 0,
-  totalAmount: 0,
   customerSignature: '',
   driverSignature: '',
   deliveredBy: '',
@@ -171,6 +168,9 @@ export default function DeliveryNotes() {
 
   // Data state
   const [notes, setNotes] = useState<DeliveryNote[]>([]);
+  
+  // Email state for PDF reports
+  const [emailForPdf, setEmailForPdf] = useState<string>('');
 
   // Get session for current user
   const { data: session } = useSession();
@@ -314,11 +314,7 @@ export default function DeliveryNotes() {
   async function onSave() {
     console.log('onSave called with form data:', form);
     
-    // Calculate totals before validation
-    const totals = deliveryNoteUtils.calculateTotals(form.items);
-    const formWithTotals = { ...form, ...totals };
-    
-    const ok = validate(formWithTotals);
+    const ok = validate(form);
     console.log('Validation result:', ok);
     if (!ok) {
       console.log('Validation failed, errors:', errors);
@@ -332,20 +328,78 @@ export default function DeliveryNotes() {
 
       if (modalMode === 'create') {
         console.log('Creating new delivery note...');
-        const record = await deliveryNoteService.create(formWithTotals);
+        const record = await deliveryNoteService.create(form);
         console.log('Delivery note created successfully:', record);
         setNotes((prev) => [record, ...prev]);
+        
+        // Send PDF email if email is provided
+        if (emailForPdf && emailForPdf.trim()) {
+          try {
+            console.log('Sending PDF email via API:', emailForPdf);
+            const response = await fetch('/api/send-pdf-email', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                email: emailForPdf.trim(),
+                recordId: record.id,
+                recordType: 'delivery-notes',
+                recordData: record
+              }),
+            });
+
+            if (!response.ok) {
+              console.error('Failed to send PDF email:', response.statusText);
+            } else {
+              console.log('PDF email sent successfully');
+            }
+          } catch (emailError) {
+            console.error('Error sending PDF email:', emailError);
+            // Don't fail the save operation if email fails
+          }
+        }
+        
         setModalOpen(false);
         return;
       }
 
       if (modalMode === 'edit' && selectedId) {
         console.log('Updating existing delivery note:', selectedId);
-        const updated = await deliveryNoteService.update(selectedId, formWithTotals);
+        const updated = await deliveryNoteService.update(selectedId, form);
         console.log('Delivery note updated successfully:', updated);
         setNotes((prev) =>
           prev.map((n) => (n.id === selectedId ? updated : n))
         );
+        
+        // Send PDF email if email is provided
+        if (emailForPdf && emailForPdf.trim()) {
+          try {
+            console.log('Sending PDF email via API:', emailForPdf);
+            const response = await fetch('/api/send-pdf-email', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                email: emailForPdf.trim(),
+                recordId: updated.id,
+                recordType: 'delivery-notes',
+                recordData: updated
+              }),
+            });
+
+            if (!response.ok) {
+              console.error('Failed to send PDF email:', response.statusText);
+            } else {
+              console.log('PDF email sent successfully');
+            }
+          } catch (emailError) {
+            console.error('Error sending PDF email:', emailError);
+            // Don't fail the save operation if email fails
+          }
+        }
+        
         setModalOpen(false);
       }
     } catch (err: any) {
@@ -393,13 +447,6 @@ export default function DeliveryNotes() {
     const updatedItems = [...form.items];
     updatedItems[index] = { ...updatedItems[index], [field]: value };
     
-    // Recalculate total price for the item if quantity or unit price changed
-    if (field === 'quantity' || field === 'unitPrice') {
-      const quantity = field === 'quantity' ? Number(value) : updatedItems[index].quantity;
-      const unitPrice = field === 'unitPrice' ? Number(value) : updatedItems[index].unitPrice;
-      updatedItems[index].totalPrice = deliveryNoteUtils.calculateItemTotal(quantity, unitPrice);
-    }
-    
     setForm((prev) => ({ ...prev, items: updatedItems }));
   }
 
@@ -432,11 +479,6 @@ export default function DeliveryNotes() {
     setForm((prev) => ({ ...prev, items: updatedItems }));
   }
 
-  // Calculate totals for display
-  const totals = useMemo(() => {
-    return deliveryNoteUtils.calculateTotals(form.items);
-  }, [form.items]);
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -449,6 +491,29 @@ export default function DeliveryNotes() {
           <Plus className="w-5 h-5" />
           <span className="sm:inline">New Delivery Note</span>
         </button>
+      </div>
+
+      {/* Email Input for PDF Reports */}
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-blue-900 mb-2">
+              📧 Email for PDF Reports (Optional)
+            </label>
+            <TextInput
+              value={emailForPdf}
+              onChange={setEmailForPdf}
+              type="email"
+              placeholder="Enter email to receive PDF reports when records are saved"
+              className="w-full"
+            />
+          </div>
+          <div className="text-sm text-blue-700">
+            <p className="font-medium">How it works:</p>
+            <p>Enter an email above, then create/edit records.</p>
+            <p>PDF reports will be automatically sent to this email.</p>
+          </div>
+        </div>
       </div>
 
       {/* Error Display */}
@@ -538,7 +603,6 @@ export default function DeliveryNotes() {
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Customer</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Delivery Date</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Items</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Total</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Delivery Status</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Status</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Actions</th>
@@ -559,9 +623,6 @@ export default function DeliveryNotes() {
                     </td>
                     <td className="py-4 px-4 text-sm text-gray-900">
                       {n.items.length} items
-                    </td>
-                    <td className="py-4 px-4 text-sm text-gray-900 font-medium">
-                      {deliveryNoteUtils.formatCurrency(n.totalAmount)}
                     </td>
                     <td className="py-4 px-4">
                       <span
@@ -614,7 +675,7 @@ export default function DeliveryNotes() {
 
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center py-12 text-gray-500">
+                    <td colSpan={7} className="text-center py-12 text-gray-500">
                       {query || statusFilter !== 'all' || deliveryStatusFilter !== 'all' ? 'No delivery notes found. Try changing your search or filters.' : 'No delivery notes yet. Create your first delivery note!'}
                     </td>
                   </tr>
@@ -664,10 +725,6 @@ export default function DeliveryNotes() {
                   <div>
                     <span className="text-gray-500">Items:</span>
                     <p className="font-medium">{n.items.length}</p>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Total:</span>
-                    <p className="font-medium">{deliveryNoteUtils.formatCurrency(n.totalAmount)}</p>
                   </div>
                   <div>
                     <span className="text-gray-500">Driver:</span>
@@ -1020,8 +1077,6 @@ export default function DeliveryNotes() {
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Unit</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-24">Batch #</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">Expiry</th>
-                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">Unit Price</th>
-                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">Total</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1126,28 +1181,13 @@ export default function DeliveryNotes() {
                           className="border-0 text-xs"
                         />
                       </td>
-                      <td className="border border-gray-300 px-2 py-1">
-                        <TextInput
-                          value={item.unitPrice}
-                          onChange={(v) => updateItem(index, 'unitPrice', Number(v) || 0)}
-                          type="number"
-                          disabled={isReadOnly}
-                          className="border-0 text-xs"
-                          placeholder="0.00"
-                        />
-                      </td>
-                      <td className="border border-gray-300 px-2 py-1 text-right">
-                        <span className="text-xs font-medium">
-                          {deliveryNoteUtils.formatCurrency(item.totalPrice)}
-                        </span>
-                      </td>
                     </tr>
                   ))}
                   
                   {/* Show message when no items */}
                   {form.items.length === 0 && (
                     <tr>
-                      <td colSpan={isReadOnly ? 9 : 10} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
+                      <td colSpan={isReadOnly ? 7 : 8} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
                         {modalMode === 'view' 
                           ? 'No items in this delivery note'
                           : 'No items yet. Click "Add Item" to get started.'
@@ -1159,26 +1199,6 @@ export default function DeliveryNotes() {
               </table>
               </div>
             </div>
-
-            {/* Totals */}
-            {form.items.length > 0 && (
-              <div className="mt-4 flex justify-end">
-                <div className="w-64 space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span>Subtotal:</span>
-                    <span className="font-medium">{deliveryNoteUtils.formatCurrency(totals.subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>VAT (15%):</span>
-                    <span className="font-medium">{deliveryNoteUtils.formatCurrency(totals.taxAmount)}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-2 font-bold">
-                    <span>Total:</span>
-                    <span>{deliveryNoteUtils.formatCurrency(totals.totalAmount)}</span>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Signatures and Notes */}

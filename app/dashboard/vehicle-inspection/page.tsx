@@ -166,6 +166,9 @@ export default function VehicleInspection() {
 
   // Data state
   const [sheets, setSheets] = useState<VehicleInspectionSheet[]>([]);
+  
+  // Email state for PDF reports
+  const [emailForPdf, setEmailForPdf] = useState<string>('');
 
   // Get session for current user
   const { data: session } = useSession();
@@ -309,24 +312,53 @@ export default function VehicleInspection() {
       setError(null);
       console.log('Starting save operation...');
 
+      let savedRecord: VehicleInspectionSheet;
+
       if (modalMode === 'create') {
         console.log('Creating new vehicle inspection sheet...');
-        const record = await vehicleInspectionService.create(form);
-        console.log('Vehicle inspection sheet created successfully:', record);
-        setSheets((prev) => [record, ...prev]);
-        setModalOpen(false);
+        savedRecord = await vehicleInspectionService.create(form);
+        console.log('Vehicle inspection sheet created successfully:', savedRecord);
+        setSheets((prev) => [savedRecord, ...prev]);
+      } else if (modalMode === 'edit' && selectedId) {
+        console.log('Updating existing vehicle inspection sheet:', selectedId);
+        savedRecord = await vehicleInspectionService.update(selectedId, form);
+        console.log('Vehicle inspection sheet updated successfully:', savedRecord);
+        setSheets((prev) =>
+          prev.map((s) => (s.id === selectedId ? savedRecord : s))
+        );
+      } else {
         return;
       }
 
-      if (modalMode === 'edit' && selectedId) {
-        console.log('Updating existing vehicle inspection sheet:', selectedId);
-        const updated = await vehicleInspectionService.update(selectedId, form);
-        console.log('Vehicle inspection sheet updated successfully:', updated);
-        setSheets((prev) =>
-          prev.map((s) => (s.id === selectedId ? updated : s))
-        );
-        setModalOpen(false);
+      // Generate and send PDF if email is provided
+      if (emailForPdf && emailForPdf.trim()) {
+        try {
+          console.log('Sending PDF email via API:', emailForPdf);
+          const response = await fetch('/api/send-pdf-email', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: emailForPdf.trim(),
+              formType: 'vehicle-inspection',
+              formData: savedRecord,
+              formTitle: 'Vehicle Inspection & Wash Sheet'
+            }),
+          });
+
+          if (response.ok) {
+            console.log('PDF email sent successfully');
+          } else {
+            console.error('Failed to send PDF email');
+          }
+        } catch (emailError) {
+          console.error('Error sending PDF email:', emailError);
+          // Don't fail the save operation if email fails
+        }
       }
+
+      setModalOpen(false);
     } catch (err: any) {
       console.error('Error in onSave:', err);
       if (err?.code === 'STORAGE_UNAVAILABLE') {
@@ -430,6 +462,29 @@ export default function VehicleInspection() {
           <Plus className="w-5 h-5" />
           <span className="sm:inline">New Sheet</span>
         </button>
+      </div>
+
+      {/* Email Input for PDF Reports */}
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-blue-900 mb-2">
+              📧 Email for PDF Reports (Optional)
+            </label>
+            <TextInput
+              value={emailForPdf}
+              onChange={setEmailForPdf}
+              type="email"
+              placeholder="Enter email to receive PDF reports when records are saved"
+              className="w-full"
+            />
+          </div>
+          <div className="text-sm text-blue-700">
+            <p className="font-medium">How it works:</p>
+            <p>Enter an email above, then create/edit records.</p>
+            <p>PDF reports will be automatically sent to this email.</p>
+          </div>
+        </div>
       </div>
 
       {/* Error Display */}

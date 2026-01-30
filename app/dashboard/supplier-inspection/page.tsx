@@ -159,6 +159,9 @@ export default function SupplierInspection() {
 
   // Data state
   const [inspections, setInspections] = useState<SupplierInspection[]>([]);
+  
+  // Email state for PDF reports
+  const [emailForPdf, setEmailForPdf] = useState<string>('');
 
   // Get session for current user
   const { data: session } = useSession();
@@ -324,16 +327,16 @@ export default function SupplierInspection() {
       }
 
       // Generate and send PDF if email is provided
-      if (form.email && form.email.trim()) {
+      if (emailForPdf && emailForPdf.trim()) {
         try {
-          console.log('Sending PDF email via API:', form.email);
+          console.log('Sending PDF email via API:', emailForPdf);
           const response = await fetch('/api/send-pdf-email', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              email: form.email.trim(),
+              email: emailForPdf.trim(),
               formType: 'supplier-inspection',
               formData: savedRecord,
               formTitle: 'Supplier Inspection'
@@ -445,6 +448,29 @@ export default function SupplierInspection() {
           <Plus className="w-5 h-5" />
           <span className="sm:inline">New Inspection</span>
         </button>
+      </div>
+
+      {/* Email Input for PDF Reports */}
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-blue-900 mb-2">
+              📧 Email for PDF Reports (Optional)
+            </label>
+            <TextInput
+              value={emailForPdf}
+              onChange={setEmailForPdf}
+              type="email"
+              placeholder="Enter email to receive PDF reports when records are saved"
+              className="w-full"
+            />
+          </div>
+          <div className="text-sm text-blue-700">
+            <p className="font-medium">How it works:</p>
+            <p>Enter an email above, then create/edit records.</p>
+            <p>PDF reports will be automatically sent to this email.</p>
+          </div>
+        </div>
       </div>
 
       {/* Error Display */}
@@ -836,23 +862,6 @@ export default function SupplierInspection() {
                     Defaults to: {session?.user?.name || 'K. Valentyn'}
                   </p>
                 )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 mt-4">
-              <div>
-                <FieldLabel>EMAIL FOR PDF REPORT (Optional)</FieldLabel>
-                <TextInput
-                  value={form.email || ''}
-                  onChange={(v) => setForm((s) => ({ ...s, email: v }))}
-                  placeholder="Enter email to receive PDF report"
-                  type="email"
-                  disabled={isReadOnly}
-                  error={errors.email}
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  PDF report will be automatically sent to this email when form is saved
-                </p>
               </div>
             </div>
           </div>

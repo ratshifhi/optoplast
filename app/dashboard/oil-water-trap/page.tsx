@@ -146,6 +146,9 @@ export default function OilWaterTrap() {
 
   // Data state
   const [checks, setChecks] = useState<OilWaterTrapCheck[]>([]);
+  
+  // Email state for PDF reports
+  const [emailForPdf, setEmailForPdf] = useState<string>('');
 
   // Get session for current user
   const { data: session } = useSession();
@@ -296,6 +299,35 @@ export default function OilWaterTrap() {
         const record = await oilWaterTrapService.create(form);
         console.log('Oil water trap check created successfully:', record);
         setChecks((prev) => [record, ...prev]);
+        
+        // Send PDF email if email is provided
+        if (emailForPdf && emailForPdf.trim()) {
+          try {
+            console.log('Sending PDF email via API:', emailForPdf);
+            const response = await fetch('/api/send-pdf-email', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                email: emailForPdf.trim(),
+                recordId: record.id,
+                recordType: 'oil-water-trap',
+                recordData: record
+              }),
+            });
+
+            if (!response.ok) {
+              console.error('Failed to send PDF email:', response.statusText);
+            } else {
+              console.log('PDF email sent successfully');
+            }
+          } catch (emailError) {
+            console.error('Error sending PDF email:', emailError);
+            // Don't fail the save operation if email fails
+          }
+        }
+        
         setModalOpen(false);
         return;
       }
@@ -307,6 +339,35 @@ export default function OilWaterTrap() {
         setChecks((prev) =>
           prev.map((c) => (c.id === selectedId ? updated : c))
         );
+        
+        // Send PDF email if email is provided
+        if (emailForPdf && emailForPdf.trim()) {
+          try {
+            console.log('Sending PDF email via API:', emailForPdf);
+            const response = await fetch('/api/send-pdf-email', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                email: emailForPdf.trim(),
+                recordId: updated.id,
+                recordType: 'oil-water-trap',
+                recordData: updated
+              }),
+            });
+
+            if (!response.ok) {
+              console.error('Failed to send PDF email:', response.statusText);
+            } else {
+              console.log('PDF email sent successfully');
+            }
+          } catch (emailError) {
+            console.error('Error sending PDF email:', emailError);
+            // Don't fail the save operation if email fails
+          }
+        }
+        
         setModalOpen(false);
       }
     } catch (err: any) {
@@ -413,6 +474,29 @@ export default function OilWaterTrap() {
           <Plus className="w-5 h-5" />
           <span className="sm:inline">New Check</span>
         </button>
+      </div>
+
+      {/* Email Input for PDF Reports */}
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-blue-900 mb-2">
+              📧 Email for PDF Reports (Optional)
+            </label>
+            <TextInput
+              value={emailForPdf}
+              onChange={setEmailForPdf}
+              type="email"
+              placeholder="Enter email to receive PDF reports when records are saved"
+              className="w-full"
+            />
+          </div>
+          <div className="text-sm text-blue-700">
+            <p className="font-medium">How it works:</p>
+            <p>Enter an email above, then create/edit records.</p>
+            <p>PDF reports will be automatically sent to this email.</p>
+          </div>
+        </div>
       </div>
 
       {/* Error Display */}

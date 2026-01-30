@@ -9,8 +9,6 @@ export type DeliveryNoteItem = {
   unit: string; // e.g., "bottles", "cases", "liters"
   batchNumber: string;
   expiryDate: string;
-  unitPrice: number;
-  totalPrice: number;
 };
 
 export type DeliveryNote = {
@@ -39,11 +37,6 @@ export type DeliveryNote = {
   
   // Items
   items: DeliveryNoteItem[];
-  
-  // Totals
-  subtotal: number;
-  taxAmount: number;
-  totalAmount: number;
   
   // Signatures and Confirmation
   customerSignature: string;
@@ -411,19 +404,6 @@ export const deliveryNoteUtils = {
     }
   },
 
-  // Calculate totals for items
-  calculateTotals: (items: DeliveryNoteItem[]): { subtotal: number; taxAmount: number; totalAmount: number } => {
-    const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
-    const taxAmount = subtotal * 0.15; // 15% VAT (adjust as needed)
-    const totalAmount = subtotal + taxAmount;
-    
-    return {
-      subtotal: Math.round(subtotal * 100) / 100,
-      taxAmount: Math.round(taxAmount * 100) / 100,
-      totalAmount: Math.round(totalAmount * 100) / 100,
-    };
-  },
-
   // Generate delivery note number
   generateDeliveryNoteNumber,
 
@@ -436,20 +416,5 @@ export const deliveryNoteUtils = {
     unit: 'bottles',
     batchNumber: '',
     expiryDate: '',
-    unitPrice: 0,
-    totalPrice: 0,
   }),
-
-  // Calculate item total price
-  calculateItemTotal: (quantity: number, unitPrice: number): number => {
-    return Math.round(quantity * unitPrice * 100) / 100;
-  },
-
-  // Format currency
-  formatCurrency: (amount: number): string => {
-    return new Intl.NumberFormat('en-ZA', {
-      style: 'currency',
-      currency: 'ZAR',
-    }).format(amount);
-  },
 };
