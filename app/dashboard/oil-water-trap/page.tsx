@@ -6,6 +6,7 @@ import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText, ChevronUp, Chev
 import { Input } from '@/components/ui/input';
 import { getUserRole, canManageUsers } from '@/lib/auth-utils';
 import { usePersistedEmail } from '@/lib/email-persistence';
+import { ClientPDFService } from '@/lib/client-pdf-service';
 import { 
   oilWaterTrapService,
   type OilWaterTrapCheck,
@@ -410,6 +411,15 @@ export default function OilWaterTrap() {
     }
   }
 
+  function downloadPDF(record: OilWaterTrapCheck) {
+    try {
+      ClientPDFService.generateFormPDF(record, 'Oil & Water Trap Check', 'oil-water-trap');
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Failed to generate PDF. Please try again.');
+    }
+  }
+
   const isReadOnly = modalMode === 'view';
 
   function updateEntry(index: number, field: keyof OilWaterTrapEntry, value: string) {
@@ -672,6 +682,13 @@ export default function OilWaterTrap() {
                         >
                           Edit
                         </button>
+                        <button
+                          onClick={() => downloadPDF(c)}
+                          className="text-green-600 hover:text-green-700 text-sm font-medium"
+                          title="Download PDF"
+                        >
+                          PDF
+                        </button>
                         {canDelete && (
                           <button
                             onClick={() => onDelete(c.id)}
@@ -766,6 +783,13 @@ export default function OilWaterTrap() {
                     className="flex-1 px-3 py-2 bg-gray-50 text-gray-700 rounded-lg hover:bg-gray-100 text-sm font-medium"
                   >
                     Edit
+                  </button>
+                  <button
+                    onClick={() => downloadPDF(c)}
+                    className="flex-1 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 text-sm font-medium"
+                    title="Download PDF"
+                  >
+                    PDF
                   </button>
                   {canDelete && (
                     <button

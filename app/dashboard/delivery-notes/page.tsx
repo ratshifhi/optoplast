@@ -6,6 +6,7 @@ import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText, ChevronUp, Chev
 import { Input } from '@/components/ui/input';
 import { getUserRole, canManageUsers } from '@/lib/auth-utils';
 import { usePersistedEmail } from '@/lib/email-persistence';
+import { ClientPDFService } from '@/lib/client-pdf-service';
 import { 
   deliveryNoteService,
   type DeliveryNote,
@@ -14,9 +15,7 @@ import {
   type DeliveryNoteItem,
   DeliveryNoteError,
   deliveryNoteUtils,
-  DELIVERY_METHODS,
-  PRODUCT_UNITS,
-  DELIVERY_STATUSES
+  PRODUCT_UNITS
 } from '@/lib/delivery-note-service';
 
 // Get current date for validation
@@ -25,29 +24,18 @@ const getCurrentDate = () => {
 };
 
 const EMPTY_FORM: CreateDeliveryNoteData = {
-  deliveryNoteNumber: '',
+  deliveryNoteNumber: '', // Will be auto-generated
   date: '',
-  deliveryDate: '',
-  deliveryTime: '',
   customerName: '',
-  customerCode: '',
   customerContact: '',
   customerEmail: '',
-  deliveryAddress: '',
-  deliveryCity: '',
-  deliveryPostalCode: '',
-  deliveryInstructions: '',
   driverName: '',
   vehicleNumber: '',
-  deliveryMethod: 'Standard Delivery',
   items: [],
   customerSignature: '',
   driverSignature: '',
   deliveredBy: '',
   receivedBy: '',
-  deliveryStatus: 'Pending',
-  notes: '',
-  internalNotes: '',
   status: 'Active',
 };
 
@@ -154,7 +142,7 @@ function ModalShell({
 export default function DeliveryNotes() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
-  const [deliveryStatusFilter, setDeliveryStatusFilter] = useState<'all' | 'Pending' | 'In Transit' | 'Delivered' | 'Failed' | 'Cancelled'>('all');
+  // Removed deliveryStatusFilter
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -228,21 +216,14 @@ export default function DeliveryNotes() {
       filtered = filtered.filter((n) => n.status === statusFilter);
     }
 
-    if (deliveryStatusFilter !== 'all') {
-      filtered = filtered.filter((n) => n.deliveryStatus === deliveryStatusFilter);
-    }
-
     if (query.trim()) {
       const q = query.trim().toLowerCase();
       filtered = filtered.filter((n) => {
         const haystack = [
           n.deliveryNoteNumber,
           n.customerName,
-          n.customerCode,
           n.driverName,
           n.vehicleNumber,
-          n.deliveryAddress,
-          n.deliveryCity,
           ...n.items.map(item => item.productName),
           ...n.items.map(item => item.productCode),
         ]
@@ -255,7 +236,7 @@ export default function DeliveryNotes() {
     }
 
     return filtered.sort((a, b) => (a.date > b.date ? -1 : 1));
-  }, [notes, query, statusFilter, deliveryStatusFilter]);
+  }, [notes, query, statusFilter]);
 
   function openCreate() {
     setModalMode('create');
@@ -305,7 +286,6 @@ export default function DeliveryNotes() {
     if (!current.deliveryNoteNumber.trim()) e.deliveryNoteNumber = 'Delivery note number is required.';
     if (!current.date.trim()) e.date = 'Date is required.';
     if (!current.customerName.trim()) e.customerName = 'Customer name is required.';
-    if (!current.deliveryAddress.trim()) e.deliveryAddress = 'Delivery address is required.';
     if (current.items.length === 0) e.items = 'At least one item is required.';
 
     setErrors(e);
@@ -439,6 +419,15 @@ export default function DeliveryNotes() {
       console.error('Error deleting delivery note:', err);
     } finally {
       setLoading(false);
+    }
+  }
+
+  function downloadPDF(record: DeliveryNote) {
+    try {
+      ClientPDFService.generateFormPDF(record, 'Delivery Notes', 'delivery-notes');
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Failed to generate PDF. Please try again.');
     }
   }
 
@@ -588,20 +577,6 @@ export default function DeliveryNotes() {
                 <option value="Inactive">Inactive</option>
               </select>
             </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-500 whitespace-nowrap">Delivery:</span>
-              <select
-                value={deliveryStatusFilter}
-                onChange={(e) => setDeliveryStatusFilter(e.target.value as any)}
-                className="px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white flex-1 sm:flex-none"
-              >
-                <option value="all">All</option>
-                {DELIVERY_STATUSES.map(status => (
-                  <option key={status} value={status}>{status}</option>
-                ))}
-              </select>
-            </div>
           </div>
         </div>
 
@@ -620,9 +595,9 @@ export default function DeliveryNotes() {
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Delivery Note #</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Customer</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Delivery Date</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Date</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Items</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Delivery Status</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Driver</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Status</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Actions</th>
                 </tr>
@@ -634,27 +609,17 @@ export default function DeliveryNotes() {
                     <td className="py-4 px-4 text-sm text-gray-900">
                       <div>
                         <div className="font-medium">{n.customerName}</div>
-                        <div className="text-xs text-gray-500">{n.customerCode}</div>
+                        <div className="text-xs text-gray-500">{n.customerContact}</div>
                       </div>
                     </td>
                     <td className="py-4 px-4 text-sm text-gray-900">
-                      {n.deliveryDate ? new Date(n.deliveryDate).toLocaleDateString() : '—'}
+                      {n.date ? new Date(n.date).toLocaleDateString() : '—'}
                     </td>
                     <td className="py-4 px-4 text-sm text-gray-900">
                       {n.items.length} items
                     </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`text-xs px-2 py-1 rounded-full ${
-                          n.deliveryStatus === 'Delivered' ? 'bg-green-100 text-green-700' :
-                          n.deliveryStatus === 'In Transit' ? 'bg-blue-100 text-blue-700' :
-                          n.deliveryStatus === 'Pending' ? 'bg-yellow-100 text-yellow-700' :
-                          n.deliveryStatus === 'Failed' ? 'bg-red-100 text-red-700' :
-                          'bg-gray-100 text-gray-700'
-                        }`}
-                      >
-                        {n.deliveryStatus}
-                      </span>
+                    <td className="py-4 px-4 text-sm text-gray-900">
+                      {n.driverName || '—'}
                     </td>
                     <td className="py-4 px-4">
                       <span
@@ -679,6 +644,13 @@ export default function DeliveryNotes() {
                         >
                           Edit
                         </button>
+                        <button
+                          onClick={() => downloadPDF(n)}
+                          className="text-green-600 hover:text-green-700 text-sm font-medium"
+                          title="Download PDF"
+                        >
+                          PDF
+                        </button>
                         {canDelete && (
                           <button
                             onClick={() => onDelete(n.id)}
@@ -695,7 +667,7 @@ export default function DeliveryNotes() {
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="text-center py-12 text-gray-500">
-                      {query || statusFilter !== 'all' || deliveryStatusFilter !== 'all' ? 'No delivery notes found. Try changing your search or filters.' : 'No delivery notes yet. Create your first delivery note!'}
+                      {query || statusFilter !== 'all' ? 'No delivery notes found. Try changing your search or filters.' : 'No delivery notes yet. Create your first delivery note!'}
                     </td>
                   </tr>
                 ) : null}
@@ -715,17 +687,6 @@ export default function DeliveryNotes() {
                   <div className="flex flex-col gap-1">
                     <span
                       className={`text-xs px-2 py-1 rounded-full ${
-                        n.deliveryStatus === 'Delivered' ? 'bg-green-100 text-green-700' :
-                        n.deliveryStatus === 'In Transit' ? 'bg-blue-100 text-blue-700' :
-                        n.deliveryStatus === 'Pending' ? 'bg-yellow-100 text-yellow-700' :
-                        n.deliveryStatus === 'Failed' ? 'bg-red-100 text-red-700' :
-                        'bg-gray-100 text-gray-700'
-                      }`}
-                    >
-                      {n.deliveryStatus}
-                    </span>
-                    <span
-                      className={`text-xs px-2 py-1 rounded-full ${
                         n.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
                       }`}
                     >
@@ -736,9 +697,9 @@ export default function DeliveryNotes() {
                 
                 <div className="grid grid-cols-2 gap-3 text-sm mb-4">
                   <div>
-                    <span className="text-gray-500">Delivery Date:</span>
+                    <span className="text-gray-500">Date:</span>
                     <p className="font-medium">
-                      {n.deliveryDate ? new Date(n.deliveryDate).toLocaleDateString() : '—'}
+                      {n.date ? new Date(n.date).toLocaleDateString() : '—'}
                     </p>
                   </div>
                   <div>
@@ -748,6 +709,10 @@ export default function DeliveryNotes() {
                   <div>
                     <span className="text-gray-500">Driver:</span>
                     <p className="font-medium">{n.driverName || '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Vehicle:</span>
+                    <p className="font-medium">{n.vehicleNumber || '—'}</p>
                   </div>
                 </div>
 
@@ -764,6 +729,13 @@ export default function DeliveryNotes() {
                   >
                     Edit
                   </button>
+                  <button
+                    onClick={() => downloadPDF(n)}
+                    className="flex-1 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 text-sm font-medium"
+                    title="Download PDF"
+                  >
+                    PDF
+                  </button>
                   {canDelete && (
                     <button
                       onClick={() => onDelete(n.id)}
@@ -778,7 +750,7 @@ export default function DeliveryNotes() {
 
             {filtered.length === 0 && (
               <div className="text-center py-12 text-gray-500">
-                <p>{query || statusFilter !== 'all' || deliveryStatusFilter !== 'all' ? 'No delivery notes found. Try changing your search or filters.' : 'No delivery notes yet. Create your first delivery note!'}</p>
+                <p>{query || statusFilter !== 'all' ? 'No delivery notes found. Try changing your search or filters.' : 'No delivery notes yet. Create your first delivery note!'}</p>
               </div>
             )}
           </div>
@@ -867,14 +839,14 @@ export default function DeliveryNotes() {
           <div className="rounded-lg border border-gray-200 p-5">
             <SectionTitle title="DELIVERY NOTE INFORMATION" />
             
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <FieldLabel>Delivery Note Number</FieldLabel>
+                <FieldLabel>Delivery Note Number (Auto-generated)</FieldLabel>
                 <TextInput
                   value={form.deliveryNoteNumber}
                   onChange={(v) => setForm((s) => ({ ...s, deliveryNoteNumber: v }))}
                   placeholder="DN240101-001"
-                  disabled={isReadOnly}
+                  disabled={true} // Always disabled as it's auto-generated
                   required
                   error={errors.deliveryNoteNumber}
                 />
@@ -890,20 +862,6 @@ export default function DeliveryNotes() {
                   required
                   error={errors.date}
                 />
-              </div>
-
-              <div>
-                <FieldLabel>Delivery Status</FieldLabel>
-                <select
-                  value={form.deliveryStatus}
-                  onChange={(e) => setForm((s) => ({ ...s, deliveryStatus: e.target.value as any }))}
-                  disabled={isReadOnly}
-                  className="w-full px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white disabled:bg-gray-50"
-                >
-                  {DELIVERY_STATUSES.map(status => (
-                    <option key={status} value={status}>{status}</option>
-                  ))}
-                </select>
               </div>
             </div>
           </div>
@@ -922,16 +880,6 @@ export default function DeliveryNotes() {
                   disabled={isReadOnly}
                   required
                   error={errors.customerName}
-                />
-              </div>
-
-              <div>
-                <FieldLabel>Customer Code</FieldLabel>
-                <TextInput
-                  value={form.customerCode}
-                  onChange={(v) => setForm((s) => ({ ...s, customerCode: v }))}
-                  placeholder="CUST001"
-                  disabled={isReadOnly}
                 />
               </div>
 
@@ -958,77 +906,11 @@ export default function DeliveryNotes() {
             </div>
           </div>
 
-          {/* Delivery Information */}
+          {/* Driver Information */}
           <div className="rounded-lg border border-gray-200 p-5">
-            <SectionTitle title="DELIVERY INFORMATION" />
+            <SectionTitle title="DRIVER INFORMATION" />
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-              <div>
-                <FieldLabel>Delivery Address</FieldLabel>
-                <TextInput
-                  value={form.deliveryAddress}
-                  onChange={(v) => setForm((s) => ({ ...s, deliveryAddress: v }))}
-                  placeholder="Street address"
-                  disabled={isReadOnly}
-                  required
-                  error={errors.deliveryAddress}
-                />
-              </div>
-
-              <div>
-                <FieldLabel>City</FieldLabel>
-                <TextInput
-                  value={form.deliveryCity}
-                  onChange={(v) => setForm((s) => ({ ...s, deliveryCity: v }))}
-                  placeholder="City"
-                  disabled={isReadOnly}
-                />
-              </div>
-
-              <div>
-                <FieldLabel>Postal Code</FieldLabel>
-                <TextInput
-                  value={form.deliveryPostalCode}
-                  onChange={(v) => setForm((s) => ({ ...s, deliveryPostalCode: v }))}
-                  placeholder="1234"
-                  disabled={isReadOnly}
-                />
-              </div>
-
-              <div>
-                <FieldLabel>Delivery Method</FieldLabel>
-                <select
-                  value={form.deliveryMethod}
-                  onChange={(e) => setForm((s) => ({ ...s, deliveryMethod: e.target.value }))}
-                  disabled={isReadOnly}
-                  className="w-full px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white disabled:bg-gray-50"
-                >
-                  {DELIVERY_METHODS.map(method => (
-                    <option key={method} value={method}>{method}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <FieldLabel>Delivery Date</FieldLabel>
-                <TextInput
-                  value={form.deliveryDate}
-                  onChange={(v) => setForm((s) => ({ ...s, deliveryDate: v }))}
-                  type="date"
-                  disabled={isReadOnly}
-                />
-              </div>
-
-              <div>
-                <FieldLabel>Delivery Time</FieldLabel>
-                <TextInput
-                  value={form.deliveryTime}
-                  onChange={(v) => setForm((s) => ({ ...s, deliveryTime: v }))}
-                  type="time"
-                  disabled={isReadOnly}
-                />
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <FieldLabel>Driver Name</FieldLabel>
                 <TextInput
@@ -1048,18 +930,6 @@ export default function DeliveryNotes() {
                   disabled={isReadOnly}
                 />
               </div>
-            </div>
-
-            <div>
-              <FieldLabel>Delivery Instructions</FieldLabel>
-              <textarea
-                value={form.deliveryInstructions}
-                onChange={(e) => setForm((s) => ({ ...s, deliveryInstructions: e.target.value }))}
-                placeholder="Special delivery instructions..."
-                disabled={isReadOnly}
-                rows={3}
-                className="w-full px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white disabled:bg-gray-50"
-              />
             </div>
           </div>
 
@@ -1085,17 +955,16 @@ export default function DeliveryNotes() {
 
             <div className="overflow-x-auto -mx-5 sm:mx-0">
               <div className="min-w-full inline-block align-middle px-5 sm:px-0">
-                <table className="w-full border border-gray-300 min-w-[1200px]">
+                <table className="w-full border border-gray-300 min-w-[1000px]">
                 <thead>
                   <tr className="bg-gray-50">
                     {!isReadOnly && <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Actions</th>}
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-24">Product Code</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-32">Product Name</th>
-                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-32">Description</th>
+                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-32">Notes</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Qty</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Unit</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-24">Batch #</th>
-                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-20">Expiry</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1153,11 +1022,11 @@ export default function DeliveryNotes() {
                       </td>
                       <td className="border border-gray-300 px-2 py-1">
                         <TextInput
-                          value={item.description}
-                          onChange={(v) => updateItem(index, 'description', v)}
+                          value={item.notes}
+                          onChange={(v) => updateItem(index, 'notes', v)}
                           disabled={isReadOnly}
                           className="border-0 text-xs"
-                          placeholder="Description"
+                          placeholder="Notes"
                         />
                       </td>
                       <td className="border border-gray-300 px-2 py-1">
@@ -1191,22 +1060,13 @@ export default function DeliveryNotes() {
                           placeholder="BATCH001"
                         />
                       </td>
-                      <td className="border border-gray-300 px-2 py-1">
-                        <TextInput
-                          value={item.expiryDate}
-                          onChange={(v) => updateItem(index, 'expiryDate', v)}
-                          type="date"
-                          disabled={isReadOnly}
-                          className="border-0 text-xs"
-                        />
-                      </td>
                     </tr>
                   ))}
                   
                   {/* Show message when no items */}
                   {form.items.length === 0 && (
                     <tr>
-                      <td colSpan={isReadOnly ? 7 : 8} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
+                      <td colSpan={isReadOnly ? 6 : 7} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
                         {modalMode === 'view' 
                           ? 'No items in this delivery note'
                           : 'No items yet. Click "Add Item" to get started.'
@@ -1220,11 +1080,11 @@ export default function DeliveryNotes() {
             </div>
           </div>
 
-          {/* Signatures and Notes */}
+          {/* Signatures */}
           <div className="rounded-lg border border-gray-200 p-5">
-            <SectionTitle title="SIGNATURES & NOTES" />
+            <SectionTitle title="SIGNATURES" />
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <FieldLabel>Delivered By</FieldLabel>
                 <TextInput
@@ -1242,32 +1102,6 @@ export default function DeliveryNotes() {
                   onChange={(v) => setForm((s) => ({ ...s, receivedBy: v }))}
                   placeholder="Customer/Recipient name"
                   disabled={isReadOnly}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-              <div>
-                <FieldLabel>Notes</FieldLabel>
-                <textarea
-                  value={form.notes}
-                  onChange={(e) => setForm((s) => ({ ...s, notes: e.target.value }))}
-                  placeholder="Customer notes..."
-                  disabled={isReadOnly}
-                  rows={3}
-                  className="w-full px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white disabled:bg-gray-50"
-                />
-              </div>
-
-              <div>
-                <FieldLabel>Internal Notes</FieldLabel>
-                <textarea
-                  value={form.internalNotes}
-                  onChange={(e) => setForm((s) => ({ ...s, internalNotes: e.target.value }))}
-                  placeholder="Internal notes (not visible to customer)..."
-                  disabled={isReadOnly}
-                  rows={3}
-                  className="w-full px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white disabled:bg-gray-50"
                 />
               </div>
             </div>

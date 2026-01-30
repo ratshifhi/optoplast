@@ -6,6 +6,7 @@ import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText, ChevronUp, Chev
 import { Input } from '@/components/ui/input';
 import { getUserRole, canManageUsers } from '@/lib/auth-utils';
 import { usePersistedEmail } from '@/lib/email-persistence';
+import { ClientPDFService } from '@/lib/client-pdf-service';
 import { 
   containerCleaningService,
   type ContainerCleaningSheet,
@@ -447,6 +448,15 @@ export default function ContainerCleaning() {
     }
   }
 
+  function downloadPDF(record: ContainerCleaningSheet) {
+    try {
+      ClientPDFService.generateFormPDF(record, 'Container Cleaning Register', 'container-cleaning');
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Failed to generate PDF. Please try again.');
+    }
+  }
+
   const isReadOnly = modalMode === 'view';
 
   // Helper function to check if an entry has any data
@@ -698,6 +708,13 @@ export default function ContainerCleaning() {
                         >
                           Edit
                         </button>
+                        <button
+                          onClick={() => downloadPDF(s)}
+                          className="text-green-600 hover:text-green-700 text-sm font-medium"
+                          title="Download PDF"
+                        >
+                          PDF
+                        </button>
                         {canDelete && (
                           <button
                             onClick={() => onDelete(s.id)}
@@ -792,6 +809,13 @@ export default function ContainerCleaning() {
                     className="flex-1 px-3 py-2 bg-gray-50 text-gray-700 rounded-lg hover:bg-gray-100 text-sm font-medium"
                   >
                     Edit
+                  </button>
+                  <button
+                    onClick={() => downloadPDF(s)}
+                    className="flex-1 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 text-sm font-medium"
+                    title="Download PDF"
+                  >
+                    PDF
                   </button>
                   {canDelete && (
                     <button

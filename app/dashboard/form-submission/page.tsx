@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText, ChevronUp, ChevronDown } from 'lucide-react';
 import { usePersistedEmail } from '@/lib/email-persistence';
+import { ClientPDFService } from '@/lib/client-pdf-service';
 import type { 
   FormSubmission, 
   CreateFormSubmissionData, 
@@ -559,6 +560,15 @@ export default function FormSubmission() {
     }
   }
 
+  function downloadPDF(record: FormSubmission) {
+    try {
+      ClientPDFService.generateFormPDF(record, 'Machine Production Sheet', 'machine-production');
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Failed to generate PDF. Please try again.');
+    }
+  }
+
   const isReadOnly = modalMode === 'view';
 
   // Helper function to check if a time slot has any data (based on Item field)
@@ -865,6 +875,13 @@ export default function FormSubmission() {
                         >
                           Edit
                         </button>
+                        <button
+                          onClick={() => downloadPDF(s)}
+                          className="text-green-600 hover:text-green-700 text-sm font-medium"
+                          title="Download PDF"
+                        >
+                          PDF
+                        </button>
                         {canDelete && (
                           <button
                             onClick={() => onDelete(s.id)}
@@ -947,6 +964,13 @@ export default function FormSubmission() {
                     className="flex-1 px-3 py-2 bg-gray-50 text-gray-700 rounded-lg hover:bg-gray-100 text-sm font-medium"
                   >
                     Edit
+                  </button>
+                  <button
+                    onClick={() => downloadPDF(s)}
+                    className="flex-1 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 text-sm font-medium"
+                    title="Download PDF"
+                  >
+                    PDF
                   </button>
                   {canDelete && (
                     <button
