@@ -1,13 +1,8 @@
 // PDF Generation Service for all forms
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
-// Extend jsPDF type to include autoTable
-declare module 'jspdf' {
-  interface jsPDF {
-    autoTable: (options: any) => jsPDF;
-  }
-}
+// No need for module declaration with the new import style
 
 export class PDFService {
   private static addHeader(doc: jsPDF, title: string, formNumber?: string) {
@@ -69,7 +64,7 @@ export class PDFService {
         slot.qcCheck || ''
       ]);
 
-      doc.autoTable({
+      autoTable(doc, {
         head: [['Time', 'Item', 'OP/AUTO', 'Cycle', 'Counter', 'Good Qty', 'Rejects', 'Comments', 'QC Check']],
         body: tableData,
         startY: yPos,
@@ -105,7 +100,7 @@ export class PDFService {
         entry.remarks || ''
       ]);
 
-      doc.autoTable({
+      autoTable(doc, {
         head: [['Item', 'Specification', 'Result', 'Status', 'Remarks']],
         body: tableData,
         startY: yPos,
@@ -145,7 +140,7 @@ export class PDFService {
         item.expiryDate || ''
       ]);
 
-      doc.autoTable({
+      autoTable(doc, {
         head: [['Code', 'Product', 'Qty', 'Unit', 'Batch #', 'Expiry']],
         body: tableData,
         startY: yPos,
@@ -187,7 +182,7 @@ export class PDFService {
         headers.map(header => entry[header] || '')
       );
 
-      doc.autoTable({
+      autoTable(doc, {
         head: [headers.map(h => h.charAt(0).toUpperCase() + h.slice(1))],
         body: tableData,
         startY: yPos,
@@ -224,7 +219,7 @@ doc.text(`Completed By: ${data.completedBy || 'N/A'}`, 20, yPos);
         entry.sept || '', entry.oct || '', entry.nov || '', entry.dec || ''
       ]);
 
-      doc.autoTable({
+      autoTable(doc, {
         head: [['Category', 'Item', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']],
         body: tableData,
         startY: yPos,
@@ -266,7 +261,7 @@ doc.text(`Completed By: ${data.completedBy || 'N/A'}`, 20, yPos);
       }
       headers.push('Checked By');
 
-      doc.autoTable({
+      autoTable(doc, {
         head: [headers],
         body: tableData,
         startY: yPos,
