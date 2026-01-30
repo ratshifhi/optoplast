@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText, ChevronUp, ChevronDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { getUserRole, canManageUsers } from '@/lib/auth-utils';
+import { usePersistedEmail } from '@/lib/email-persistence';
 import { 
   cleaningRecordService,
   type CleaningRecord,
@@ -151,8 +152,8 @@ export default function CleaningRecord() {
   // Data state
   const [records, setRecords] = useState<CleaningRecord[]>([]);
   
-  // Email state for PDF reports
-  const [emailForPdf, setEmailForPdf] = useState<string>('');
+  // Email state for PDF reports (persisted)
+  const { emailForPdf, handleEmailChange, clearEmail } = usePersistedEmail();
 
   // Get session for current user
   const { data: session } = useSession();
@@ -490,19 +491,86 @@ export default function CleaningRecord() {
           <div className="flex-1">
             <label className="block text-sm font-medium text-blue-900 mb-2">
               📧 Email for PDF Reports (Optional)
+              {emailForPdf && <span className="text-green-600 ml-2">✓ Saved</span>}
             </label>
-            <TextInput
-              value={emailForPdf}
-              onChange={setEmailForPdf}
-              type="email"
-              placeholder="Enter email to receive PDF reports when records are saved"
-              className="w-full"
-            />
+            <div className="flex gap-2">
+              <TextInput
+                value={emailForPdf}
+                onChange={handleEmailChange}
+                type="email"
+                placeholder="Enter email to receive PDF reports when records are saved"
+                className="flex-1"
+              />
+              {emailForPdf && (
+                <button
+                  onClick={clearEmail}
+                  className="px-3 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 text-sm"
+                  title="Clear saved email"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            {emailForPdf && (
+              <p className="text-xs text-green-600 mt-1">
+                ✓ Email saved and will be used for all PDF reports
+              </p>
+            )}
           </div>
           <div className="text-sm text-blue-700">
             <p className="font-medium">How it works:</p>
             <p>Enter an email above, then create/edit records.</p>
             <p>PDF reports will be automatically sent to this email.</p>
+            <p className="text-xs mt-1 text-blue-600">Email is saved across sessions.</p>
+            {emailForPdf && (
+              <button
+                onClick={async () => {
+                  if (!emailForPdf.trim()) {
+                    alert('Please enter an email address first');
+                    return;
+                  }
+                  
+                  try {
+                    console.log('Testing email functionality...');
+                    const testRecord = {
+                      id: 'test-' + Date.now(),
+                      formNumber: 'F-02-04-14',
+                      date: 'DATE: 2026',
+                      dateValue: new Date().toLocaleDateString(),
+                      byKValentyn: 'Test User',
+                      entries: [],
+                      status: 'Active'
+                    };
+                    
+                    const response = await fetch('/api/send-pdf-email', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                      },
+                      body: JSON.stringify({
+                        email: emailForPdf.trim(),
+                        recordType: 'cleaning-record',
+                        recordData: testRecord
+                      }),
+                    });
+                    
+                    const result = await response.json();
+                    if (response.ok) {
+                      alert('Test email sent successfully! Check your inbox.');
+                    } else {
+                      alert('Failed to send test email: ' + (result.error || 'Unknown error'));
+                      console.error('Email test failed:', result);
+                    }
+                  } catch (error) {
+                    alert('Error sending test email: ' + (error instanceof Error ? error.message : 'Unknown error'));
+                    console.error('Email test error:', error);
+                  }
+                }}
+                className="mt-2 px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
+              >
+                🧪 Test Email
+              </button>
+            )}
           </div>
         </div>
       </div>

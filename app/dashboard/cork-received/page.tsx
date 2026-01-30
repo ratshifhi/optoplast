@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { Search, Filter, Plus, Trash2, Pencil, Eye, X, FileText, ChevronUp, ChevronDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { getUserRole, canManageUsers } from '@/lib/auth-utils';
+import { usePersistedEmail } from '@/lib/email-persistence';
 import { 
   corkReceivedService,
   type CorkReceivedSheet,
@@ -158,8 +159,8 @@ export default function CorkReceived() {
   // Data state
   const [sheets, setSheets] = useState<CorkReceivedSheet[]>([]);
   
-  // Email state for PDF reports
-  const [emailForPdf, setEmailForPdf] = useState<string>('');
+  // Email state for PDF reports (persisted)
+  const { emailForPdf, handleEmailChange, clearEmail } = usePersistedEmail();
 
   // Get session for current user
   const { data: session } = useSession();
@@ -483,19 +484,37 @@ export default function CorkReceived() {
           <div className="flex-1">
             <label className="block text-sm font-medium text-blue-900 mb-2">
               📧 Email for PDF Reports (Optional)
+              {emailForPdf && <span className="text-green-600 ml-2">✓ Saved</span>}
             </label>
-            <TextInput
-              value={emailForPdf}
-              onChange={setEmailForPdf}
-              type="email"
-              placeholder="Enter email to receive PDF reports when records are saved"
-              className="w-full"
-            />
+            <div className="flex gap-2">
+              <TextInput
+                value={emailForPdf}
+                onChange={handleEmailChange}
+                type="email"
+                placeholder="Enter email to receive PDF reports when records are saved"
+                className="flex-1"
+              />
+              {emailForPdf && (
+                <button
+                  onClick={clearEmail}
+                  className="px-3 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 text-sm"
+                  title="Clear saved email"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            {emailForPdf && (
+              <p className="text-xs text-green-600 mt-1">
+                ✓ Email saved and will be used for all PDF reports
+              </p>
+            )}
           </div>
           <div className="text-sm text-blue-700">
             <p className="font-medium">How it works:</p>
             <p>Enter an email above, then create/edit records.</p>
             <p>PDF reports will be automatically sent to this email.</p>
+            <p className="text-xs mt-1 text-blue-600">Email is saved across sessions.</p>
           </div>
         </div>
       </div>
