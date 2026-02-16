@@ -18,12 +18,7 @@ export type DeliveryNote = {
   
   // Customer Information
   customerName: string;
-  customerContact: string;
   customerEmail: string;
-  
-  // Delivery Details
-  driverName: string;
-  vehicleNumber: string;
   
   // Items
   items: DeliveryNoteItem[];
@@ -298,8 +293,6 @@ class LocalStorageDeliveryNoteService implements IDeliveryNoteService {
         const searchableText = [
           item.deliveryNoteNumber,
           item.customerName,
-          item.driverName,
-          item.vehicleNumber,
           ...item.items.map(i => i.productName),
           ...item.items.map(i => i.productCode),
         ].filter(Boolean).join(' ').toLowerCase();

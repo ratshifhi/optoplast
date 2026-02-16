@@ -265,54 +265,149 @@ export class PDFService {
     const doc = new jsPDF();
     let yPos = this.addHeader(doc, 'Delivery Note', data.deliveryNoteNumber);
     
-    // Form information
-    yPos = this.addFormInfo(doc, data, yPos);
-    yPos += 10;
+    // Date and Status section (simplified form info)
+    doc.setFillColor(248, 250, 252);
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 25, 'F');
+    
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    
+    const leftCol = 20;
+    const rightCol = 110;
+    
+    if (data.date) {
+      doc.text(`Date: ${data.date}`, leftCol, yPos + 12);
+    }
+    
+    if (data.status) {
+      doc.text(`Status: ${data.status}`, rightCol, yPos + 12);
+    }
+    
+    yPos += 35;
 
-    // Customer and delivery information
+    // Customer information section
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('Delivery Information', 20, yPos);
-    yPos += 10;
+    doc.text('Customer Information', 20, yPos);
+    yPos += 8;
+    
+    doc.setFillColor(248, 250, 252);
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 20, 'F');
     
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Customer: ${data.customerName || 'N/A'}`, 20, yPos);
-    yPos += 8;
-    doc.text(`Contact: ${data.customerContact || 'N/A'}`, 20, yPos);
-    yPos += 8;
-    doc.text(`Email: ${data.customerEmail || 'N/A'}`, 20, yPos);
-    yPos += 8;
-    doc.text(`Driver: ${data.driverName || 'N/A'}`, 20, yPos);
-    doc.text(`Vehicle: ${data.vehicleNumber || 'N/A'}`, 120, yPos);
-    yPos += 15;
+    doc.text(`Customer Name: ${data.customerName || 'N/A'}`, 20, yPos + 10);
+    doc.text(`Email: ${data.customerEmail || 'N/A'}`, 120, yPos + 10);
+    
+    yPos += 30;
 
     // Items table
     if (data.items && data.items.length > 0) {
       doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
       doc.text('Delivery Items', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
       const tableData = data.items.map((item: any) => [
         item.productCode || '',
         item.productName || '',
-        item.notes || '', // Changed from description to notes
-        item.quantity || '0',
+        item.notes || '',
+        (item.quantity || '0').toString(),
         item.unit || '',
         item.batchNumber || ''
-        // Removed expiryDate
       ]);
 
       autoTable(doc, {
-        head: [['Code', 'Product', 'Notes', 'Qty', 'Unit', 'Batch #']], // Removed Expiry column
+        head: [['Product Code', 'Product Name', 'Notes', 'Qty', 'Unit', 'Batch #']],
         body: tableData,
         startY: yPos,
-        styles: { fontSize: 9, cellPadding: 3 },
-        headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255] },
-        alternateRowStyles: { fillColor: [248, 250, 252] }
+        styles: { 
+          fontSize: 9, 
+          cellPadding: 3,
+          overflow: 'linebreak',
+          cellWidth: 'wrap'
+        },
+        headStyles: { 
+          fillColor: [37, 99, 235], 
+          textColor: [255, 255, 255], 
+          fontStyle: 'bold',
+          halign: 'left'
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: {
+          0: { cellWidth: 28 },
+          1: { cellWidth: 45 },
+          2: { cellWidth: 50 },
+          3: { cellWidth: 15, halign: 'center' },
+          4: { cellWidth: 20 },
+          5: { cellWidth: 27 }
+        },
+        margin: { left: 15, right: 15 }
       });
+
+      // Get the final Y position after the table
+      const finalY = (doc as any).lastAutoTable.finalY || yPos + 20;
+      yPos = finalY + 15;
+    } else {
+      yPos += 10;
     }
+
+    // Check if we need a new page for signatures
+    const pageHeight = doc.internal.pageSize.height;
+    if (yPos > pageHeight - 70) {
+      doc.addPage();
+      yPos = 20;
+    }
+
+    // Signature section
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Signatures', 20, yPos);
+    yPos += 8;
+    
+    // Draw signature boxes
+    doc.setDrawColor(150, 150, 150);
+    doc.setLineWidth(0.5);
+    
+    // Delivered By signature box
+    doc.rect(20, yPos, 80, 35);
+    
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Delivered By:', 23, yPos + 8);
+    
+    if (data.deliveredBy) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(data.deliveredBy, 23, yPos + 16);
+    }
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Signature:', 23, yPos + 25);
+    doc.line(23, yPos + 31, 95, yPos + 31);
+    
+    // Received By signature box
+    doc.setTextColor(0, 0, 0);
+    doc.rect(110, yPos, 80, 35);
+    
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Received By:', 113, yPos + 8);
+    
+    if (data.receivedBy) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(data.receivedBy, 113, yPos + 16);
+    }
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Signature:', 113, yPos + 25);
+    doc.line(113, yPos + 31, 185, yPos + 31);
 
     this.addFooter(doc);
     return new Uint8Array(doc.output('arraybuffer') as ArrayBuffer);

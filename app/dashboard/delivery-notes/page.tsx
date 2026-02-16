@@ -27,10 +27,7 @@ const EMPTY_FORM: CreateDeliveryNoteData = {
   deliveryNoteNumber: '', // Will be auto-generated
   date: '',
   customerName: '',
-  customerContact: '',
   customerEmail: '',
-  driverName: '',
-  vehicleNumber: '',
   items: [],
   customerSignature: '',
   driverSignature: '',
@@ -222,8 +219,6 @@ export default function DeliveryNotes() {
         const haystack = [
           n.deliveryNoteNumber,
           n.customerName,
-          n.driverName,
-          n.vehicleNumber,
           ...n.items.map(item => item.productName),
           ...n.items.map(item => item.productCode),
         ]
@@ -597,7 +592,6 @@ export default function DeliveryNotes() {
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Customer</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Date</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Items</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Driver</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Status</th>
                   <th className="text-left py-3 px-4 text-sm font-semibold text-gray-600">Actions</th>
                 </tr>
@@ -609,7 +603,7 @@ export default function DeliveryNotes() {
                     <td className="py-4 px-4 text-sm text-gray-900">
                       <div>
                         <div className="font-medium">{n.customerName}</div>
-                        <div className="text-xs text-gray-500">{n.customerContact}</div>
+                        <div className="text-xs text-gray-500">{n.customerEmail}</div>
                       </div>
                     </td>
                     <td className="py-4 px-4 text-sm text-gray-900">
@@ -617,9 +611,6 @@ export default function DeliveryNotes() {
                     </td>
                     <td className="py-4 px-4 text-sm text-gray-900">
                       {n.items.length} items
-                    </td>
-                    <td className="py-4 px-4 text-sm text-gray-900">
-                      {n.driverName || '—'}
                     </td>
                     <td className="py-4 px-4">
                       <span
@@ -666,7 +657,7 @@ export default function DeliveryNotes() {
 
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-12 text-gray-500">
+                    <td colSpan={6} className="text-center py-12 text-gray-500">
                       {query || statusFilter !== 'all' ? 'No delivery notes found. Try changing your search or filters.' : 'No delivery notes yet. Create your first delivery note!'}
                     </td>
                   </tr>
@@ -707,12 +698,8 @@ export default function DeliveryNotes() {
                     <p className="font-medium">{n.items.length}</p>
                   </div>
                   <div>
-                    <span className="text-gray-500">Driver:</span>
-                    <p className="font-medium">{n.driverName || '—'}</p>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Vehicle:</span>
-                    <p className="font-medium">{n.vehicleNumber || '—'}</p>
+                    <span className="text-gray-500">Email:</span>
+                    <p className="font-medium">{n.customerEmail || '—'}</p>
                   </div>
                 </div>
 
@@ -884,49 +871,12 @@ export default function DeliveryNotes() {
               </div>
 
               <div>
-                <FieldLabel>Contact Number</FieldLabel>
-                <TextInput
-                  value={form.customerContact}
-                  onChange={(v) => setForm((s) => ({ ...s, customerContact: v }))}
-                  placeholder="+27 11 123 4567"
-                  disabled={isReadOnly}
-                />
-              </div>
-
-              <div>
                 <FieldLabel>Email</FieldLabel>
                 <TextInput
                   value={form.customerEmail}
                   onChange={(v) => setForm((s) => ({ ...s, customerEmail: v }))}
                   type="email"
                   placeholder="customer@example.com"
-                  disabled={isReadOnly}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Driver Information */}
-          <div className="rounded-lg border border-gray-200 p-5">
-            <SectionTitle title="DRIVER INFORMATION" />
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <FieldLabel>Driver Name</FieldLabel>
-                <TextInput
-                  value={form.driverName}
-                  onChange={(v) => setForm((s) => ({ ...s, driverName: v }))}
-                  placeholder="Driver name"
-                  disabled={isReadOnly}
-                />
-              </div>
-
-              <div>
-                <FieldLabel>Vehicle Number</FieldLabel>
-                <TextInput
-                  value={form.vehicleNumber}
-                  onChange={(v) => setForm((s) => ({ ...s, vehicleNumber: v }))}
-                  placeholder="ABC 123 GP"
                   disabled={isReadOnly}
                 />
               </div>
