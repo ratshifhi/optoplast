@@ -363,10 +363,10 @@ export class ClientPDFService {
   }
 
   private static addCleaningRecordTable(doc: jsPDF, entries: any[], yPos: number) {
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.text('Cleaning Schedule', 20, yPos);
-    yPos += 10;
+    yPos += 8;
     
     const tableData = entries.map((entry: any) => [
       entry.area || '',
@@ -387,10 +387,10 @@ export class ClientPDFService {
   }
 
   private static addVehicleInspectionTable(doc: jsPDF, entries: any[], yPos: number) {
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.text('Monthly Inspection Schedule', 20, yPos);
-    yPos += 10;
+    yPos += 8;
     
     const tableData = entries.map((entry: any) => [
       entry.category || '',
@@ -411,10 +411,10 @@ export class ClientPDFService {
   }
 
   private static addOilWaterTrapTable(doc: jsPDF, entries: any[], yPos: number) {
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.text('Daily Check Schedule', 20, yPos);
-    yPos += 10;
+    yPos += 8;
     
     const tableData = entries.map((entry: any) => {
       const row = [entry.dayOfWeek || ''];
@@ -443,10 +443,10 @@ export class ClientPDFService {
   }
 
   private static addGenericTable(doc: jsPDF, entries: any[], yPos: number) {
-    doc.setFontSize(12);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.text('Form Entries', 20, yPos);
-    yPos += 10;
+    yPos += 8;
     
     const firstEntry = entries[0];
     const headers = Object.keys(firstEntry).filter(key => 
@@ -470,7 +470,7 @@ export class ClientPDFService {
       head: [headerLabels],
       body: tableData,
       startY: yPos,
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 7, cellPadding: 2 },
       headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255] },
       alternateRowStyles: { fillColor: [248, 250, 252] }
     });

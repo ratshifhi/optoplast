@@ -448,36 +448,47 @@ export class PDFService {
     
     // Form information
     yPos = this.addFormInfo(doc, data, yPos);
-    yPos += 10;
 
-    // Additional form-specific fields
-    const excludeFields = ['id', 'createdAt', 'updatedAt', 'entries', 'items', 'timeSlots', 'date', 'dateValue', 'formNumber', 'revision', 'status', 'byKValentyn', 'supervisor', 'completedBy'];
+    // Additional form-specific fields in 2-column grid
+    const excludeFields = ['id', 'createdAt', 'updatedAt', 'entries', 'items', 'timeSlots', 'date', 'dateValue', 'formNumber', 'revision', 'status', 'byKValentyn', 'supervisor', 'completedBy', 'email'];
     const formFields = Object.keys(data).filter(key => !excludeFields.includes(key) && data[key] && data[key] !== '');
     
     if (formFields.length > 0) {
-      doc.setFontSize(12);
+      doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
       doc.text('Additional Information', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
-      doc.setFontSize(10);
+      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       
-      formFields.forEach(field => {
+      const leftCol = 20;
+      const rightCol = 110;
+      let leftY = yPos;
+      let rightY = yPos;
+      
+      formFields.forEach((field, index) => {
         const label = field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1');
-        doc.text(`${label}: ${data[field]}`, 20, yPos);
-        yPos += 8;
+        const text = `${label}: ${data[field]}`;
+        
+        if (index % 2 === 0) {
+          doc.text(text, leftCol, leftY);
+          leftY += 6;
+        } else {
+          doc.text(text, rightCol, rightY);
+          rightY += 6;
+        }
       });
       
-      yPos += 10;
+      yPos = Math.max(leftY, rightY) + 5;
     }
 
     // Entries table (if exists)
     if (data.entries && data.entries.length > 0) {
-      doc.setFontSize(12);
+      doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.text('Form Entries', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
       const firstEntry = data.entries[0];
       const headers = Object.keys(firstEntry).filter(key => 
@@ -501,10 +512,10 @@ export class PDFService {
         head: [headerLabels],
         body: tableData,
         startY: yPos,
-        styles: { fontSize: 8, cellPadding: 2 },
+        styles: { fontSize: 7, cellPadding: 2 },
         headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255] },
         alternateRowStyles: { fillColor: [248, 250, 252] },
-        columnStyles: headers.reduce((acc, header, index) => {
+        columnStyles: headers.reduce((acc, _header, index) => {
           acc[index] = { cellWidth: 'auto' };
           return acc;
         }, {} as any)
