@@ -905,7 +905,7 @@ export default function DeliveryNotes() {
 
             <div className="overflow-x-auto -mx-5 sm:mx-0">
               <div className="min-w-full inline-block align-middle px-5 sm:px-0">
-                <table className="w-full border border-gray-300 min-w-[1000px]">
+                <table className="w-full border border-gray-300 min-w-[900px]">
                 <thead>
                   <tr className="bg-gray-50">
                     {!isReadOnly && <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Actions</th>}
@@ -913,7 +913,6 @@ export default function DeliveryNotes() {
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-32">Product Name</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-32">Notes</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Qty</th>
-                    <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-16">Unit</th>
                     <th className="border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 w-24">Batch #</th>
                   </tr>
                 </thead>
@@ -990,18 +989,6 @@ export default function DeliveryNotes() {
                         />
                       </td>
                       <td className="border border-gray-300 px-2 py-1">
-                        <select
-                          value={item.unit}
-                          onChange={(e) => updateItem(index, 'unit', e.target.value)}
-                          disabled={isReadOnly}
-                          className="w-full px-1 py-1 border-0 rounded text-xs bg-white disabled:bg-gray-50"
-                        >
-                          {PRODUCT_UNITS.map(unit => (
-                            <option key={unit} value={unit}>{unit}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="border border-gray-300 px-2 py-1">
                         <TextInput
                           value={item.batchNumber}
                           onChange={(v) => updateItem(index, 'batchNumber', v)}
@@ -1016,7 +1003,7 @@ export default function DeliveryNotes() {
                   {/* Show message when no items */}
                   {form.items.length === 0 && (
                     <tr>
-                      <td colSpan={isReadOnly ? 6 : 7} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
+                      <td colSpan={isReadOnly ? 5 : 6} className="border border-gray-300 px-3 py-8 text-center text-gray-500">
                         {modalMode === 'view' 
                           ? 'No items in this delivery note'
                           : 'No items yet. Click "Add Item" to get started.'

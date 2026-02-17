@@ -44,33 +44,45 @@ export class PDFService {
   }
 
   private static addFormInfo(doc: jsPDF, data: any, yPos: number): number {
-    // Compact form information section
-    doc.setFillColor(248, 250, 252); // Light gray background
-    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 20, 'F');
+    // Compact form information section with 2-column layout
+    const fields = [];
+    
+    if (data.date || data.dateValue) fields.push({ label: 'Date', value: data.date || data.dateValue });
+    if (data.byKValentyn || data.supervisor || data.completedBy) fields.push({ label: 'By', value: data.byKValentyn || data.supervisor || data.completedBy });
+    if (data.status) fields.push({ label: 'Status', value: data.status });
+    if (data.revision) fields.push({ label: 'Revision', value: data.revision });
+    
+    if (fields.length === 0) return yPos;
+    
+    // Calculate height based on number of rows needed (2 columns)
+    const rows = Math.ceil(fields.length / 2);
+    const boxHeight = 8 + (rows * 6);
+    
+    doc.setFillColor(248, 250, 252);
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, boxHeight, 'F');
     
     doc.setTextColor(0, 0, 0);
-    doc.setFontSize(9);
+    doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     
-    let infoY = yPos + 8;
     const leftCol = 20;
-    const midCol = 80;
-    const rightCol = 140;
+    const rightCol = 110;
+    let leftY = yPos + 6;
+    let rightY = yPos + 6;
     
-    // Compact single row with key info
-    if (data.date || data.dateValue) {
-      doc.text(`Date: ${data.date || data.dateValue || 'N/A'}`, leftCol, infoY);
-    }
+    fields.forEach((field, index) => {
+      const text = `${field.label}: ${field.value}`;
+      
+      if (index % 2 === 0) {
+        doc.text(text, leftCol, leftY);
+        leftY += 6;
+      } else {
+        doc.text(text, rightCol, rightY);
+        rightY += 6;
+      }
+    });
     
-    if (data.byKValentyn || data.supervisor || data.completedBy) {
-      doc.text(`By: ${data.byKValentyn || data.supervisor || data.completedBy || 'N/A'}`, midCol, infoY);
-    }
-    
-    if (data.status) {
-      doc.text(`Status: ${data.status}`, rightCol, infoY);
-    }
-    
-    return yPos + 25;
+    return yPos + boxHeight + 5;
   }
 
   // Cleaning Record PDF
@@ -80,42 +92,47 @@ export class PDFService {
     
     // Form information
     yPos = this.addFormInfo(doc, data, yPos);
-    yPos += 10;
     
-    // Additional cleaning record info
-    if (data.cleanerName || data.cleanerInitial || data.checkedBy) {
-      doc.setFontSize(12);
+    // Additional cleaning record info in 2-column grid
+    const additionalFields = [];
+    if (data.cleanerName) additionalFields.push({ label: 'Cleaner Name', value: data.cleanerName });
+    if (data.cleanerInitial) additionalFields.push({ label: 'Cleaner Initial', value: data.cleanerInitial });
+    if (data.checkedBy) additionalFields.push({ label: 'Checked By', value: data.checkedBy });
+    
+    if (additionalFields.length > 0) {
+      doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
       doc.text('Cleaning Details', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
-      doc.setFontSize(10);
+      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       
-      if (data.cleanerName) {
-        doc.text(`Cleaner Name: ${data.cleanerName}`, 20, yPos);
-        yPos += 8;
-      }
+      const leftCol = 20;
+      const rightCol = 110;
+      let leftY = yPos;
+      let rightY = yPos;
       
-      if (data.cleanerInitial) {
-        doc.text(`Cleaner Initial: ${data.cleanerInitial}`, 20, yPos);
-        yPos += 8;
-      }
+      additionalFields.forEach((field, index) => {
+        const text = `${field.label}: ${field.value}`;
+        if (index % 2 === 0) {
+          doc.text(text, leftCol, leftY);
+          leftY += 6;
+        } else {
+          doc.text(text, rightCol, rightY);
+          rightY += 6;
+        }
+      });
       
-      if (data.checkedBy) {
-        doc.text(`Checked By: ${data.checkedBy}`, 20, yPos);
-        yPos += 8;
-      }
-      
-      yPos += 10;
+      yPos = Math.max(leftY, rightY) + 5;
     }
     
     // Cleaning schedule table
     if (data.entries && data.entries.length > 0) {
-      doc.setFontSize(12);
+      doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.text('Cleaning Schedule', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
       const tableData = data.entries.map((entry: any) => [
         entry.area || '',
@@ -144,27 +161,23 @@ export class PDFService {
     const doc = new jsPDF();
     let yPos = this.addHeader(doc, 'Machine Production Sheet', 'F-03-01-01');
     
-    // Machine details in compact format
+    // Compact machine info - single line (without date since it's in form info)
     doc.setFillColor(248, 250, 252);
-    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 18, 'F');
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 12, 'F');
     
     doc.setTextColor(0, 0, 0);
-    doc.setFontSize(9);
+    doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     
-    if (data.date || data.dateValue) {
-      doc.text(`Date: ${data.date || data.dateValue || 'N/A'}`, 20, yPos + 8);
-    }
-    if (data.machineNumber) {
-      doc.text(`Machine #: ${data.machineNumber}`, 80, yPos + 8);
-    }
-    if (data.employeeNumber) {
-      doc.text(`Employee: ${data.employeeNumber}`, 140, yPos + 8);
-    }
+    let infoText = '';
+    if (data.machineNumber) infoText += `Machine: ${data.machineNumber}`;
+    if (data.employeeNumber) infoText += ` | Employee: ${data.employeeNumber}`;
+    if (data.workItem) infoText += ` | Item: ${data.workItem}`;
     
-    yPos += 23;
+    doc.text(infoText, 20, yPos + 7);
+    yPos += 17;
 
-    // Time slots table with all columns matching the image
+    // Time slots table - starts immediately
     if (data.timeSlots && data.timeSlots.length > 0) {
       const tableData = data.timeSlots.map((slot: any) => [
         slot.time || '',
@@ -183,30 +196,34 @@ export class PDFService {
         startY: yPos,
         styles: { 
           fontSize: 7, 
-          cellPadding: 2,
+          cellPadding: 1.5,
           overflow: 'linebreak',
           cellWidth: 'wrap',
-          halign: 'center'
+          halign: 'center',
+          lineWidth: 0.1,
+          lineColor: [200, 200, 200]
         },
         headStyles: { 
           fillColor: [37, 99, 235], 
           textColor: [255, 255, 255], 
           fontStyle: 'bold',
           fontSize: 7,
-          halign: 'center'
+          halign: 'center',
+          cellPadding: 2
         },
         alternateRowStyles: { fillColor: [248, 250, 252] },
         columnStyles: {
           0: { cellWidth: 15, halign: 'center' },  // TIME
-          1: { cellWidth: 30, halign: 'left' },    // ITEM
-          2: { cellWidth: 18, halign: 'center' },  // OP/AUTO
-          3: { cellWidth: 20, halign: 'center' },  // COUNTER
-          4: { cellWidth: 18, halign: 'center' },  // GOOD Qty
-          5: { cellWidth: 20, halign: 'center' },  // REJECTS Qty
-          6: { cellWidth: 45, halign: 'left' },    // COMMENTS
-          7: { cellWidth: 18, halign: 'center' }   // QC Check
+          1: { cellWidth: 28, halign: 'left' },    // ITEM
+          2: { cellWidth: 16, halign: 'center' },  // OP/AUTO
+          3: { cellWidth: 18, halign: 'center' },  // COUNTER
+          4: { cellWidth: 16, halign: 'center' },  // GOOD Qty
+          5: { cellWidth: 18, halign: 'center' },  // REJECTS Qty
+          6: { cellWidth: 50, halign: 'left' },    // COMMENTS
+          7: { cellWidth: 16, halign: 'center' }   // QC Check
         },
-        margin: { left: 15, right: 15 }
+        margin: { left: 10, right: 10 },
+        tableWidth: 'auto'
       });
     }
 
@@ -221,26 +238,46 @@ export class PDFService {
     
     // Form information
     yPos = this.addFormInfo(doc, data, yPos);
-    yPos += 10;
 
-    // Supplier details
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Inspection Details', 20, yPos);
-    yPos += 10;
+    // Supplier details in 2-column grid
+    const additionalFields = [];
+    if (data.supplier) additionalFields.push({ label: 'Supplier', value: data.supplier });
+    if (data.inspector) additionalFields.push({ label: 'Inspector', value: data.inspector });
     
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Supplier: ${data.supplier || 'N/A'}`, 20, yPos);
-    doc.text(`Inspector: ${data.inspector || 'N/A'}`, 120, yPos);
-    yPos += 15;
+    if (additionalFields.length > 0) {
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Inspection Details', 20, yPos);
+      yPos += 8;
+      
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      
+      const leftCol = 20;
+      const rightCol = 110;
+      let leftY = yPos;
+      let rightY = yPos;
+      
+      additionalFields.forEach((field, index) => {
+        const text = `${field.label}: ${field.value}`;
+        if (index % 2 === 0) {
+          doc.text(text, leftCol, leftY);
+          leftY += 6;
+        } else {
+          doc.text(text, rightCol, rightY);
+          rightY += 6;
+        }
+      });
+      
+      yPos = Math.max(leftY, rightY) + 5;
+    }
 
     // Inspection items table
     if (data.entries && data.entries.length > 0) {
-      doc.setFontSize(12);
+      doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.text('Inspection Items', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
       const tableData = data.entries.map((entry: any) => [
         entry.item || '',
@@ -254,7 +291,7 @@ export class PDFService {
         head: [['Item', 'Specification', 'Result', 'Status', 'Remarks']],
         body: tableData,
         startY: yPos,
-        styles: { fontSize: 9, cellPadding: 3 },
+        styles: { fontSize: 7, cellPadding: 2 },
         headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255] },
         alternateRowStyles: { fillColor: [248, 250, 252] }
       });
@@ -485,28 +522,47 @@ export class PDFService {
     
     // Form information
     yPos = this.addFormInfo(doc, data, yPos);
-    yPos += 10;
 
-    // Vehicle details
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Vehicle Inspection Details', 20, yPos);
-    yPos += 10;
+    // Vehicle details in 2-column grid
+    const additionalFields = [];
+    if (data.year) additionalFields.push({ label: 'Year', value: data.year });
+    if (data.completedBy) additionalFields.push({ label: 'Completed By', value: data.completedBy });
+    if (data.completedDate) additionalFields.push({ label: 'Completed Date', value: data.completedDate });
     
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Year: ${data.year || 'N/A'}`, 20, yPos);
-    doc.text(`Completed By: ${data.completedBy || 'N/A'}`, 120, yPos);
-    yPos += 8;
-    doc.text(`Completed Date: ${data.completedDate || 'N/A'}`, 20, yPos);
-    yPos += 15;
+    if (additionalFields.length > 0) {
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Vehicle Inspection Details', 20, yPos);
+      yPos += 8;
+      
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      
+      const leftCol = 20;
+      const rightCol = 110;
+      let leftY = yPos;
+      let rightY = yPos;
+      
+      additionalFields.forEach((field, index) => {
+        const text = `${field.label}: ${field.value}`;
+        if (index % 2 === 0) {
+          doc.text(text, leftCol, leftY);
+          leftY += 6;
+        } else {
+          doc.text(text, rightCol, rightY);
+          rightY += 6;
+        }
+      });
+      
+      yPos = Math.max(leftY, rightY) + 5;
+    }
 
     // Inspection items table
     if (data.entries && data.entries.length > 0) {
-      doc.setFontSize(12);
+      doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.text('Monthly Inspection Schedule', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
       const tableData = data.entries.map((entry: any) => [
         entry.category || '',
@@ -537,25 +593,45 @@ export class PDFService {
     
     // Form information
     yPos = this.addFormInfo(doc, data, yPos);
-    yPos += 10;
 
-    // Trap details
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Oil & Water Trap Details', 20, yPos);
-    yPos += 10;
+    // Trap details in 2-column grid
+    const additionalFields = [];
+    if (data.month) additionalFields.push({ label: 'Month', value: data.month });
     
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Month: ${data.month || 'N/A'}`, 20, yPos);
-    yPos += 15;
+    if (additionalFields.length > 0) {
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Oil & Water Trap Details', 20, yPos);
+      yPos += 8;
+      
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      
+      const leftCol = 20;
+      const rightCol = 110;
+      let leftY = yPos;
+      let rightY = yPos;
+      
+      additionalFields.forEach((field, index) => {
+        const text = `${field.label}: ${field.value}`;
+        if (index % 2 === 0) {
+          doc.text(text, leftCol, leftY);
+          leftY += 6;
+        } else {
+          doc.text(text, rightCol, rightY);
+          rightY += 6;
+        }
+      });
+      
+      yPos = Math.max(leftY, rightY) + 5;
+    }
 
     // Daily checks table
     if (data.entries && data.entries.length > 0) {
-      doc.setFontSize(12);
+      doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.text('Daily Check Schedule', 20, yPos);
-      yPos += 10;
+      yPos += 8;
       
       const tableData = data.entries.map((entry: any) => {
         const row = [entry.dayOfWeek || ''];

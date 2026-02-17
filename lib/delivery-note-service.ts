@@ -6,9 +6,8 @@ export type DeliveryNoteItem = {
   productName: string;
   notes: string; // Changed from description to notes
   quantity: number;
-  unit: string; // e.g., "bottles", "cases", "liters"
   batchNumber: string;
-  // Removed expiryDate
+  // Removed unit and expiryDate
 };
 
 export type DeliveryNote = {
@@ -378,8 +377,7 @@ export const deliveryNoteUtils = {
     productName: '',
     notes: '', // Changed from description to notes
     quantity: 0,
-    unit: 'bottles',
     batchNumber: '',
-    // Removed expiryDate
+    // Removed unit and expiryDate
   }),
 };
