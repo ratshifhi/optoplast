@@ -4,37 +4,33 @@ import autoTable from 'jspdf-autotable';
 
 export class PDFService {
   private static addHeader(doc: jsPDF, title: string, formNumber?: string) {
-    // Company header with logo area
+    // Minimal company header
     doc.setFillColor(37, 99, 235); // Blue background
-    doc.rect(0, 0, doc.internal.pageSize.width, 50, 'F');
+    doc.rect(0, 0, doc.internal.pageSize.width, 25, 'F');
     
     doc.setTextColor(255, 255, 255); // White text
-    doc.setFontSize(20);
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('OPTOPLAST CC', 20, 25);
+    doc.text('OPTOPLAST CC', 20, 16);
     
+    // Form title on same line as company name
     doc.setFontSize(12);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Production Management System', 20, 35);
-    
-    // Form title section
-    doc.setTextColor(0, 0, 0); // Black text
-    doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
-    doc.text(title, 20, 65);
+    doc.text(title, 100, 16);
     
+    // Form number on same line if provided
     if (formNumber) {
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
-      doc.text(`Form Number: ${formNumber}`, 20, 75);
+      doc.text(formNumber, doc.internal.pageSize.width - 60, 16);
     }
     
-    // Date generated
-    doc.setFontSize(8);
+    // Date generated at bottom
+    doc.setFontSize(7);
     doc.setTextColor(100, 100, 100);
-    doc.text(`Generated: ${new Date().toLocaleString()}`, 20, doc.internal.pageSize.height - 10);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 20, doc.internal.pageSize.height - 8);
     
-    return 85; // Return Y position for content start
+    return 32; // Return Y position for content start (minimal spacing)
   }
 
   private static addFooter(doc: jsPDF) {
@@ -48,44 +44,33 @@ export class PDFService {
   }
 
   private static addFormInfo(doc: jsPDF, data: any, yPos: number): number {
-    // Form information section
+    // Compact form information section
     doc.setFillColor(248, 250, 252); // Light gray background
-    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 40, 'F');
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 20, 'F');
     
     doc.setTextColor(0, 0, 0);
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Form Information', 20, yPos + 15);
-    
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     
-    let infoY = yPos + 25;
+    let infoY = yPos + 8;
     const leftCol = 20;
-    const rightCol = 110;
+    const midCol = 80;
+    const rightCol = 140;
     
-    // Left column
+    // Compact single row with key info
     if (data.date || data.dateValue) {
       doc.text(`Date: ${data.date || data.dateValue || 'N/A'}`, leftCol, infoY);
-      infoY += 8;
     }
     
     if (data.byKValentyn || data.supervisor || data.completedBy) {
-      doc.text(`Supervisor: ${data.byKValentyn || data.supervisor || data.completedBy || 'N/A'}`, leftCol, infoY);
-    }
-    
-    // Right column
-    infoY = yPos + 25;
-    if (data.revision) {
-      doc.text(`Revision: ${data.revision}`, rightCol, infoY);
-      infoY += 8;
+      doc.text(`By: ${data.byKValentyn || data.supervisor || data.completedBy || 'N/A'}`, midCol, infoY);
     }
     
     if (data.status) {
       doc.text(`Status: ${data.status}`, rightCol, infoY);
     }
     
-    return yPos + 50;
+    return yPos + 25;
   }
 
   // Cleaning Record PDF
@@ -159,36 +144,32 @@ export class PDFService {
     const doc = new jsPDF();
     let yPos = this.addHeader(doc, 'Machine Production Sheet', 'F-03-01-01');
     
-    // Form information
-    yPos = this.addFormInfo(doc, data, yPos);
-    yPos += 10;
-
-    // Machine details
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Machine Details', 20, yPos);
-    yPos += 10;
+    // Machine details in compact format
+    doc.setFillColor(248, 250, 252);
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 18, 'F');
     
-    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Machine Number: ${data.machineNumber || 'N/A'}`, 20, yPos);
-    doc.text(`Employee: ${data.employeeNumber || 'N/A'}`, 120, yPos);
-    yPos += 8;
-    doc.text(`Work Item: ${data.workItem || 'N/A'}`, 20, yPos);
-    yPos += 15;
+    
+    if (data.date || data.dateValue) {
+      doc.text(`Date: ${data.date || data.dateValue || 'N/A'}`, 20, yPos + 8);
+    }
+    if (data.machineNumber) {
+      doc.text(`Machine #: ${data.machineNumber}`, 80, yPos + 8);
+    }
+    if (data.employeeNumber) {
+      doc.text(`Employee: ${data.employeeNumber}`, 140, yPos + 8);
+    }
+    
+    yPos += 23;
 
-    // Time slots table
+    // Time slots table with all columns matching the image
     if (data.timeSlots && data.timeSlots.length > 0) {
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Production Time Slots', 20, yPos);
-      yPos += 10;
-      
       const tableData = data.timeSlots.map((slot: any) => [
         slot.time || '',
         slot.item || '',
         slot.opAuto || '',
-        slot.cycle || '',
         slot.counter || '',
         slot.goodQty || '0',
         slot.rejectsQty || '0',
@@ -197,12 +178,35 @@ export class PDFService {
       ]);
 
       autoTable(doc, {
-        head: [['Time', 'Item', 'OP/AUTO', 'Cycle', 'Counter', 'Good Qty', 'Rejects', 'Comments', 'QC Check']],
+        head: [['TIME', 'ITEM', 'OP/AUTO', 'COUNTER', 'GOOD Qty', 'REJECTS Qty', 'COMMENTS/MEASUREMENTS', 'QC Check']],
         body: tableData,
         startY: yPos,
-        styles: { fontSize: 8, cellPadding: 3 },
-        headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255] },
-        alternateRowStyles: { fillColor: [248, 250, 252] }
+        styles: { 
+          fontSize: 7, 
+          cellPadding: 2,
+          overflow: 'linebreak',
+          cellWidth: 'wrap',
+          halign: 'center'
+        },
+        headStyles: { 
+          fillColor: [37, 99, 235], 
+          textColor: [255, 255, 255], 
+          fontStyle: 'bold',
+          fontSize: 7,
+          halign: 'center'
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: {
+          0: { cellWidth: 15, halign: 'center' },  // TIME
+          1: { cellWidth: 30, halign: 'left' },    // ITEM
+          2: { cellWidth: 18, halign: 'center' },  // OP/AUTO
+          3: { cellWidth: 20, halign: 'center' },  // COUNTER
+          4: { cellWidth: 18, halign: 'center' },  // GOOD Qty
+          5: { cellWidth: 20, halign: 'center' },  // REJECTS Qty
+          6: { cellWidth: 45, halign: 'left' },    // COMMENTS
+          7: { cellWidth: 18, halign: 'center' }   // QC Check
+        },
+        margin: { left: 15, right: 15 }
       });
     }
 
@@ -265,49 +269,42 @@ export class PDFService {
     const doc = new jsPDF();
     let yPos = this.addHeader(doc, 'Delivery Note', data.deliveryNoteNumber);
     
-    // Date and Status section (simplified form info)
+    // Date section only (removed status)
     doc.setFillColor(248, 250, 252);
-    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 25, 'F');
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 18, 'F');
     
     doc.setTextColor(0, 0, 0);
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    
-    const leftCol = 20;
-    const rightCol = 110;
     
     if (data.date) {
-      doc.text(`Date: ${data.date}`, leftCol, yPos + 12);
+      doc.text(`Date: ${data.date}`, 20, yPos + 10);
     }
     
-    if (data.status) {
-      doc.text(`Status: ${data.status}`, rightCol, yPos + 12);
-    }
-    
-    yPos += 35;
+    yPos += 23;
 
-    // Customer information section
-    doc.setFontSize(12);
+    // Compact customer information section
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.text('Customer Information', 20, yPos);
-    yPos += 8;
+    yPos += 6;
     
     doc.setFillColor(248, 250, 252);
-    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 20, 'F');
+    doc.rect(15, yPos, doc.internal.pageSize.width - 30, 16, 'F');
     
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Customer Name: ${data.customerName || 'N/A'}`, 20, yPos + 10);
-    doc.text(`Email: ${data.customerEmail || 'N/A'}`, 120, yPos + 10);
+    doc.text(`Customer: ${data.customerName || 'N/A'}`, 20, yPos + 9);
+    doc.text(`Email: ${data.customerEmail || 'N/A'}`, 110, yPos + 9);
     
-    yPos += 30;
+    yPos += 21;
 
-    // Items table
+    // Items table with compact styling
     if (data.items && data.items.length > 0) {
-      doc.setFontSize(12);
+      doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.text('Delivery Items', 20, yPos);
-      yPos += 8;
+      yPos += 6;
       
       const tableData = data.items.map((item: any) => [
         item.productCode || '',
@@ -319,12 +316,12 @@ export class PDFService {
       ]);
 
       autoTable(doc, {
-        head: [['Product Code', 'Product Name', 'Notes', 'Qty', 'Unit', 'Batch #']],
+        head: [['Code', 'Product', 'Notes', 'Qty', 'Unit', 'Batch #']],
         body: tableData,
         startY: yPos,
         styles: { 
-          fontSize: 9, 
-          cellPadding: 3,
+          fontSize: 8, 
+          cellPadding: 2,
           overflow: 'linebreak',
           cellWidth: 'wrap'
         },
@@ -332,15 +329,16 @@ export class PDFService {
           fillColor: [37, 99, 235], 
           textColor: [255, 255, 255], 
           fontStyle: 'bold',
-          halign: 'left'
+          halign: 'left',
+          fontSize: 8
         },
         alternateRowStyles: { fillColor: [248, 250, 252] },
         columnStyles: {
-          0: { cellWidth: 28 },
-          1: { cellWidth: 45 },
-          2: { cellWidth: 50 },
+          0: { cellWidth: 25 },
+          1: { cellWidth: 42 },
+          2: { cellWidth: 48 },
           3: { cellWidth: 15, halign: 'center' },
-          4: { cellWidth: 20 },
+          4: { cellWidth: 18 },
           5: { cellWidth: 27 }
         },
         margin: { left: 15, right: 15 }
@@ -348,66 +346,59 @@ export class PDFService {
 
       // Get the final Y position after the table
       const finalY = (doc as any).lastAutoTable.finalY || yPos + 20;
-      yPos = finalY + 15;
+      yPos = finalY + 10;
     } else {
-      yPos += 10;
+      yPos += 8;
     }
 
-    // Check if we need a new page for signatures
-    const pageHeight = doc.internal.pageSize.height;
-    if (yPos > pageHeight - 70) {
-      doc.addPage();
-      yPos = 20;
-    }
-
-    // Signature section
-    doc.setFontSize(12);
+    // Compact signature section - always on same page
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.text('Signatures', 20, yPos);
-    yPos += 8;
+    yPos += 5;
     
-    // Draw signature boxes
+    // Draw compact signature boxes
     doc.setDrawColor(150, 150, 150);
     doc.setLineWidth(0.5);
     
     // Delivered By signature box
-    doc.rect(20, yPos, 80, 35);
+    doc.rect(20, yPos, 80, 28);
     
-    doc.setFontSize(9);
+    doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
-    doc.text('Delivered By:', 23, yPos + 8);
+    doc.text('Delivered By:', 23, yPos + 6);
     
     if (data.deliveredBy) {
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.text(data.deliveredBy, 23, yPos + 16);
+      doc.setFontSize(9);
+      doc.text(data.deliveredBy, 23, yPos + 13);
     }
     
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7);
     doc.setTextColor(100, 100, 100);
-    doc.text('Signature:', 23, yPos + 25);
-    doc.line(23, yPos + 31, 95, yPos + 31);
+    doc.text('Signature:', 23, yPos + 20);
+    doc.line(23, yPos + 25, 95, yPos + 25);
     
     // Received By signature box
     doc.setTextColor(0, 0, 0);
-    doc.rect(110, yPos, 80, 35);
+    doc.rect(110, yPos, 80, 28);
     
-    doc.setFontSize(9);
+    doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
-    doc.text('Received By:', 113, yPos + 8);
+    doc.text('Received By:', 113, yPos + 6);
     
     if (data.receivedBy) {
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.text(data.receivedBy, 113, yPos + 16);
+      doc.setFontSize(9);
+      doc.text(data.receivedBy, 113, yPos + 13);
     }
     
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7);
     doc.setTextColor(100, 100, 100);
-    doc.text('Signature:', 113, yPos + 25);
-    doc.line(113, yPos + 31, 185, yPos + 31);
+    doc.text('Signature:', 113, yPos + 20);
+    doc.line(113, yPos + 25, 185, yPos + 25);
 
     this.addFooter(doc);
     return new Uint8Array(doc.output('arraybuffer') as ArrayBuffer);
