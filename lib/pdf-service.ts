@@ -177,9 +177,17 @@ export class PDFService {
     doc.text(infoText, 20, yPos + 7);
     yPos += 17;
 
-    // Time slots table - starts immediately
+    // Time slots table - starts immediately (only show captured rows)
     if (data.timeSlots && data.timeSlots.length > 0) {
-      const tableData = data.timeSlots.map((slot: any) => [
+      // Filter out empty time slots (rows with no meaningful data)
+      const capturedSlots = data.timeSlots.filter((slot: any) => {
+        return slot.time || slot.item || slot.opAuto || slot.counter || 
+               (slot.goodQty && slot.goodQty !== '0') || 
+               (slot.rejectsQty && slot.rejectsQty !== '0') || 
+               slot.comments || slot.qcCheck;
+      });
+      
+      const tableData = capturedSlots.map((slot: any) => [
         slot.time || '',
         slot.item || '',
         slot.opAuto || '',
@@ -190,41 +198,43 @@ export class PDFService {
         slot.qcCheck || ''
       ]);
 
-      autoTable(doc, {
-        head: [['TIME', 'ITEM', 'OP/AUTO', 'COUNTER', 'GOOD Qty', 'REJECTS Qty', 'COMMENTS/MEASUREMENTS', 'QC Check']],
-        body: tableData,
-        startY: yPos,
-        styles: { 
-          fontSize: 7, 
-          cellPadding: 1.5,
-          overflow: 'linebreak',
-          cellWidth: 'wrap',
-          halign: 'center',
-          lineWidth: 0.1,
-          lineColor: [200, 200, 200]
-        },
-        headStyles: { 
-          fillColor: [37, 99, 235], 
-          textColor: [255, 255, 255], 
-          fontStyle: 'bold',
-          fontSize: 7,
-          halign: 'center',
-          cellPadding: 2
-        },
-        alternateRowStyles: { fillColor: [248, 250, 252] },
-        columnStyles: {
-          0: { cellWidth: 15, halign: 'center' },  // TIME
-          1: { cellWidth: 28, halign: 'left' },    // ITEM
-          2: { cellWidth: 16, halign: 'center' },  // OP/AUTO
-          3: { cellWidth: 18, halign: 'center' },  // COUNTER
-          4: { cellWidth: 16, halign: 'center' },  // GOOD Qty
-          5: { cellWidth: 18, halign: 'center' },  // REJECTS Qty
-          6: { cellWidth: 50, halign: 'left' },    // COMMENTS
-          7: { cellWidth: 16, halign: 'center' }   // QC Check
-        },
-        margin: { left: 10, right: 10 },
-        tableWidth: 'auto'
-      });
+      if (tableData.length > 0) {
+        autoTable(doc, {
+          head: [['TIME', 'ITEM', 'OP/AUTO', 'COUNTER', 'GOOD Qty', 'REJECTS Qty', 'COMMENTS/MEASUREMENTS', 'QC Check']],
+          body: tableData,
+          startY: yPos,
+          styles: { 
+            fontSize: 7, 
+            cellPadding: 1.5,
+            overflow: 'linebreak',
+            cellWidth: 'wrap',
+            halign: 'center',
+            lineWidth: 0.1,
+            lineColor: [200, 200, 200]
+          },
+          headStyles: { 
+            fillColor: [37, 99, 235], 
+            textColor: [255, 255, 255], 
+            fontStyle: 'bold',
+            fontSize: 7,
+            halign: 'center',
+            cellPadding: 2
+          },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          columnStyles: {
+            0: { cellWidth: 15, halign: 'center' },  // TIME
+            1: { cellWidth: 28, halign: 'left' },    // ITEM
+            2: { cellWidth: 16, halign: 'center' },  // OP/AUTO
+            3: { cellWidth: 18, halign: 'center' },  // COUNTER
+            4: { cellWidth: 16, halign: 'center' },  // GOOD Qty
+            5: { cellWidth: 18, halign: 'center' },  // REJECTS Qty
+            6: { cellWidth: 50, halign: 'left' },    // COMMENTS
+            7: { cellWidth: 16, halign: 'center' }   // QC Check
+          },
+          margin: { left: 10, right: 10 },
+          tableWidth: 'auto'
+        });
+      }
     }
 
     this.addFooter(doc);
